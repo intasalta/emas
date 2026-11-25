@@ -290,6 +290,17 @@
         tipo: 'ecowitt',
         csvUrl: 'https://raw.githubusercontent.com/intasalta/daza/main/364053_daily_station_data.csv',
         fallbackCsv: 'https://intasalta.github.io/ema_5085mm/364053_daily_station_data.csv'
+      },
+      {
+        id: 'lacharqueada',
+        nombre: 'La Charqueada',
+        localidad: 'Anta - Salta',
+        lat: -24.5066,
+        lng: -63.6908,
+        url: 'https://intasalta.github.io/lacharqueada/',
+        tipo: 'ecowitt',
+        csvUrl: 'https://raw.githubusercontent.com/intasalta/daza/main/370040_daily_station_data.csv',
+        fallbackCsv: 'https://intasalta.github.io/lacharqueada/370040_daily_station_data.csv'
       }
     ];
 
@@ -517,14 +528,13 @@
       }
     }
 
-    // CARGA PARA ESTACIONES ECOWITT (Colegio Sec. N° 5085) DESDE CSV
+    // CARGA PARA ESTACIONES ECOWITT DESDE CSV
     async function cargarDatosEcowitt(estacion) {
       try {
         let response = null;
         const urls = [
           estacion.csvUrl + '?t=' + Date.now(),
-          (estacion.fallbackCsv || '') + '?t=' + Date.now(),
-          estacion.url + '364053_daily_station_data.csv?t=' + Date.now()
+          (estacion.fallbackCsv || '') + '?t=' + Date.now()
         ].filter(u => u && !u.startsWith('?'));
 
         for (const u of urls) {
