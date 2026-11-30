@@ -22,7 +22,30 @@
   
   <style>
     body { font-family: 'Inter', sans-serif; }
-    #map { height: 380px; width: 100%; border-radius: 1rem; z-index: 10; }
+    #map { height: 500px; width: 100%; border-radius: 1rem; z-index: 10; }
+    @media (max-width: 640px) {
+      #map { height: 390px; }
+    }
+    #map-container.map-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      z-index: 9999 !important;
+      margin: 0 !important;
+      padding: 1rem !important;
+      background: rgba(15, 23, 42, 0.96) !important;
+      backdrop-filter: blur(8px);
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #map-container.map-fullscreen #map {
+      height: 100% !important;
+      flex: 1 1 auto !important;
+      border-radius: 0.75rem !important;
+    }
   </style>
 
   <script>
@@ -80,43 +103,67 @@
       </div>
     </div>
 
-    <!-- SECCIÓN DE MAPA Y TARJETAS -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-      
-      <!-- MAPA INTERACTIVO (Fijo con Sticky en 1/3) -->
-      <div class="lg:col-span-1 lg:sticky lg:top-24 bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex flex-col justify-between">
-        <div>
-          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 mb-3">
-            <i data-feather="map-pin" class="h-5 w-5 text-sky-500"></i> Ubicación de Estaciones
-          </h3>
-          <div id="map"></div>
-        </div>
-        <p class="text-[11px] text-slate-400 mt-3 text-center">Haz clic en un marcador para ver el resumen o acceder al dashboard.</p>
-      </div>
-
-      <!-- GRILLA DE ESTACIONES (2/3 en pantallas grandes) -->
-      <div class="lg:col-span-2 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <i data-feather="radio" class="h-5 w-5 text-emerald-500"></i> Estaciones Monitoreadas
-          </h3>
-
-          <!-- BOTONES DE CONTROL: COMPRIMIR / EXPANDIR TODAS -->
-          <div class="flex items-center gap-2">
-            <button onclick="comprimirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
-              <i data-feather="minimize-2" class="h-3.5 w-3.5 text-slate-400"></i> Comprimir todas
-            </button>
-            <button onclick="expandirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
-              <i data-feather="maximize-2" class="h-3.5 w-3.5 text-sky-500"></i> Expandir todas
-            </button>
+    <!-- SECCIÓN DE MAPA PANORÁMICO SUPERIOR -->
+    <div id="map-container" class="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 transition-all space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+            <i data-feather="map" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-800 dark:text-slate-100 text-base flex items-center gap-2">
+              Ubicación de Estaciones en el Mapa
+            </h3>
+            <p class="text-xs text-slate-400">Red de monitoreo agrometeorológico regional Salta - Jujuy</p>
           </div>
         </div>
 
-        <div id="grid-estaciones" class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4">
-          <!-- Las tarjetas se generan dinámicamente mediante JavaScript -->
+        <!-- CONTROLES DEL MAPA -->
+        <div class="flex items-center gap-2">
+          <button id="btn-recenter-map" type="button" onclick="recentrarMapa()" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+            <i data-feather="crosshair" class="h-3.5 w-3.5 text-sky-500"></i>
+            <span>Recentrar</span>
+          </button>
+          <button id="btn-fullscreen-map" type="button" onclick="toggleMapFullscreen()" class="text-xs px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+            <i id="icon-fullscreen" data-feather="maximize" class="h-3.5 w-3.5"></i>
+            <span id="text-fullscreen">Pantalla Completa</span>
+          </button>
         </div>
       </div>
 
+      <!-- CONTENEDOR DEL MAPA LEAFLET -->
+      <div id="map"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Estación Activa
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 ml-2"></span> Sin conexión
+        </span>
+        <span>Haz clic en un marcador para ver el resumen o acceder al dashboard</span>
+      </div>
+    </div>
+
+    <!-- SECCIÓN GRILLA DE ESTACIONES (ANCHO COMPLETO) -->
+    <div class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+          <i data-feather="radio" class="h-5 w-5 text-emerald-500"></i> Estaciones Monitoreadas
+        </h3>
+
+        <!-- BOTONES DE CONTROL: COMPRIMIR / EXPANDIR TODAS -->
+        <div class="flex items-center gap-2">
+          <button onclick="comprimirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+            <i data-feather="minimize-2" class="h-3.5 w-3.5 text-slate-400"></i> Comprimir todas
+          </button>
+          <button onclick="expandirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+            <i data-feather="maximize-2" class="h-3.5 w-3.5 text-sky-500"></i> Expandir todas
+          </button>
+        </div>
+      </div>
+
+      <div id="grid-estaciones" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <!-- Las tarjetas se generan dinámicamente mediante JavaScript -->
+      </div>
     </div>
 
   </main>
@@ -152,10 +199,43 @@
 
         <hr class="border-slate-100 dark:border-slate-700/60">
 
-        <div>
-          <h4 class="font-semibold text-slate-800 dark:text-slate-100 mb-1">Responsables y Trabajo Interinstitucional</h4>
+        <div class="space-y-3">
+          <h4 class="font-semibold text-slate-800 dark:text-slate-100">Responsables, Operación y Trabajo Interinstitucional</h4>
           <p>
-            El mantenimiento, procesamiento y difusión de estos datos son coordinados por el equipo de <b>Agrometeorología de la EEA Salta del INTA</b>, en colaboración con las Estaciones Experimentales de Yuto y Abra Pampa, escuelas técnicas agronómicas, organismos provinciales y entidades del sector privado.
+            La operación, procesamiento y difusión de los datos de la red están liderados por el equipo de <b>Agrometeorología de la EEA Salta del INTA</b>, encargado de sostener el funcionamiento técnico y tecnológico del sistema:
+          </p>
+
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
+              <p class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                Lic. Hernán Elena <span class="text-xs font-normal text-sky-600 dark:text-sky-400 font-medium">(Especialista en SIG)</span>:
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Lidera el desarrollo y diseño de las aplicaciones web y la arquitectura de conectividad de las estaciones para garantizar el acceso abierto a los datos en tiempo real. Asimismo, coordina la integración de la información, el procesamiento de series climáticas y su publicación en geoportales (GEOINTA e IDESA).
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
+              <p class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                Germán Guanca <span class="text-xs font-normal text-sky-600 dark:text-sky-400 font-medium">(Observador Meteorológico de Superficie desde 2004)</span>:
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Está a cargo del mantenimiento técnico en campo, diagnóstico, calibración y captura de datos de las estaciones automáticas de la zona.
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
+              <p class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                Ing. Gustavo Ramírez:
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Gestión y articulación institucional para la expansión de la red mediante la incorporación de nuevas estaciones meteorológicas.
+              </p>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500 dark:text-slate-400 pt-1">
+            Este trabajo se desarrolla en estrecha colaboración con las Estaciones Experimentales de Yuto, escuelas técnicas agronómicas, organismos provinciales y entidades del sector privado.
           </p>
         </div>
 
@@ -301,6 +381,28 @@
         tipo: 'ecowitt',
         csvUrl: 'https://raw.githubusercontent.com/intasalta/daza/main/370040_daily_station_data.csv',
         fallbackCsv: 'https://intasalta.github.io/lacharqueada/370040_daily_station_data.csv'
+      },
+      {
+        id: 'infomet',
+        nombre: 'Infomet Bicentenario',
+        localidad: 'Parque Bicentenario - Salta',
+        lat: -24.730,
+        lng: -65.417,
+        url: 'https://intasalta.github.io/ema_infomet/index.html',
+        tipo: 'json',
+        badge: 'Infomet',
+        jsonUrl: 'https://intasalta.github.io/ema_infomet/datos_actuales.json'
+      },
+      {
+        id: 'esc4752',
+        nombre: 'Escuela N° 4752 Aráoz Costas',
+        localidad: 'Campo Quijano - Salta',
+        lat: -24.91155,
+        lng: -65.63219,
+        url: 'https://intasalta.github.io/ema_esc4752/index.html',
+        tipo: 'json',
+        badge: 'Daza',
+        jsonUrl: 'https://intasalta.github.io/ema_esc4752/datos_actuales.json'
       }
     ];
 
@@ -323,13 +425,36 @@
       shadowSize: [41, 41]
     });
 
-    // 3. INICIALIZAR MAPA
-    const map = L.map('map');
-    L.tileLayer('https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/{z}/{x}/{-y}.png', {
+    // 3. CAPAS DEL MAPA (GOOGLE HÍBRIDO, GOOGLE SATÉLITE, IGN ARGENMAP)
+    const capaGoogleHibrido = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google'
+    });
+
+    const capaGoogleSat = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google'
+    });
+
+    const capaArgenmap = L.tileLayer('https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/{z}/{x}/{-y}.png', {
       maxZoom: 18,
       minZoom: 3,
       attribution: '&copy; <a href="https://www.ign.gob.ar/AreaServicios/Argenmap/Introduccion" target="_blank">IGN Argentina - Argenmap</a>'
-    }).addTo(map);
+    });
+
+    const map = L.map('map', {
+      layers: [capaGoogleHibrido]
+    });
+
+    const baseMaps = {
+      "Google Híbrido": capaGoogleHibrido,
+      "Google Satélite": capaGoogleSat,
+      "IGN Argenmap (Oficial)": capaArgenmap
+    };
+
+    L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
 
     const markersGroup = L.featureGroup().addTo(map);
 
@@ -395,6 +520,8 @@
         await cargarDatosImetos(estacion);
       } else if (estacion.tipo === 'ecowitt') {
         await cargarDatosEcowitt(estacion);
+      } else if (estacion.tipo === 'json') {
+        await cargarDatosJson(estacion);
       } else {
         await cargarDatosDavis(estacion);
       }
@@ -632,6 +759,61 @@
       }
     }
 
+    // CARGA PARA ESTACIONES CON API JSON (Infomet Bicentenario, Esc. 4752 Campo Quijano)
+    async function cargarDatosJson(estacion) {
+      try {
+        const jsonUrl = estacion.jsonUrl || (estacion.url.replace(/\/[^\/]*$/, '/') + 'datos_actuales.json');
+        const res = await fetch(jsonUrl + '?t=' + Date.now());
+        if (!res.ok) throw new Error("No disponible");
+        const data = await res.json();
+
+        const act = data.clima_actual || {};
+        const est = data.estacion || {};
+
+        const tempVal = act.temperatura !== null && act.temperatura !== undefined ? act.temperatura : null;
+        const humVal = act.humedad !== null && act.humedad !== undefined ? act.humedad : null;
+        const lluviaVal = act.lluvia_hoy !== null && act.lluvia_hoy !== undefined ? act.lluvia_hoy : 0;
+
+        const temp = tempVal !== null ? `${tempVal.toFixed(1)} °C` : '-- °C';
+        const hum = humVal !== null ? `${Math.round(humVal)} %` : '-- %';
+        const lluvia = `${lluviaVal.toFixed(1)} mm`;
+
+        let ultimaAct = 'Sin registro';
+        let horaCorta = '--:--';
+        if (est.actualizado_local) {
+          const parts = est.actualizado_local.replace('T', ' ').trim().split(' ');
+          const d = (parts[0] || '').split('-');
+          const time = (parts[1] || '').substring(0, 5);
+          const fechaFormateada = d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : parts[0];
+          ultimaAct = `${fechaFormateada} - ${time} hs`;
+          horaCorta = `${time} hs`;
+        }
+
+        actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta);
+
+        const badgeText = estacion.badge || 'Online';
+        estacion.marker.setIcon(greenIcon);
+        estacion.marker.bindPopup(`
+          <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
+            <b style="font-size: 14px; color: #1e293b;">${estacion.nombre}</b><br>
+            <span style="color: #16a34a; font-weight: bold; font-size: 11px;">● Activa (${badgeText})</span><br>
+            <hr style="margin: 4px 0; border: 0; border-top: 1px solid #e2e8f0;">
+            <div>Temp: <b>${temp}</b> | Hum: <b>${hum}</b></div>
+            <div>Lluvia día: <b style="color: #0284c7;">${lluvia}</b></div>
+            <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
+              <b>Actualizado:</b> ${ultimaAct}
+            </div>
+            <div style="margin-top: 6px;">
+              <a href="${estacion.url}" target="_blank" style="color: #0284c7; font-weight: 600; text-decoration: underline;">Ver Dashboard</a>
+            </div>
+          </div>
+        `);
+      } catch (err) {
+        console.error(`Error cargando JSON ${estacion.id}:`, err);
+        marcarEstacionOffline(estacion);
+      }
+    }
+
     function actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta) {
       const elTemp = document.getElementById(`temp-${estacion.id}`);
       const elHum = document.getElementById(`hum-${estacion.id}`);
@@ -719,6 +901,7 @@
                   <h4 class="font-bold text-slate-800 dark:text-white text-base leading-tight">${est.nombre}</h4>
                   ${est.tipo === 'imetos' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">iMetos</span>' : ''}
                   ${est.tipo === 'ecowitt' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-mono font-semibold border border-emerald-500/20">Ecowitt</span>' : ''}
+                  ${est.badge ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">${est.badge}</span>` : ''}
                 </div>
                 <p class="text-xs text-slate-400 mt-0.5">${est.localidad}</p>
               </div>
@@ -776,8 +959,56 @@
     });
 
     if (estaciones.length > 0) {
-      map.fitBounds(markersGroup.getBounds(), { padding: [30, 30] });
+      recentrarMapa();
     }
+
+    function recentrarMapa() {
+      if (markersGroup && markersGroup.getLayers().length > 0) {
+        map.fitBounds(markersGroup.getBounds(), { padding: [40, 40] });
+      }
+    }
+
+    function toggleMapFullscreen() {
+      const container = document.getElementById('map-container');
+      const textBtn = document.getElementById('text-fullscreen');
+      const iconBtn = document.getElementById('icon-fullscreen');
+
+      // Guardar el centro y nivel de zoom exactos que el usuario estaba mirando
+      const prevCenter = map.getCenter();
+      const prevZoom = map.getZoom();
+
+      const isFull = container.classList.toggle('map-fullscreen');
+
+      if (isFull) {
+        if (textBtn) textBtn.innerText = 'Salir Pantalla Completa';
+        if (iconBtn) iconBtn.setAttribute('data-feather', 'minimize');
+        document.body.style.overflow = 'hidden';
+      } else {
+        if (textBtn) textBtn.innerText = 'Pantalla Completa';
+        if (iconBtn) iconBtn.setAttribute('data-feather', 'maximize');
+        document.body.style.overflow = '';
+      }
+      feather.replace();
+
+      // Recalcular el tamaño del mapa de inmediato manteniendo el punto y zoom del usuario
+      map.invalidateSize({ animate: false });
+      map.setView(prevCenter, prevZoom, { animate: false });
+
+      // Segundo pase tras 80ms para asegurar que los tiles satelitales cubran toda el área
+      setTimeout(() => {
+        map.invalidateSize({ animate: false });
+        map.setView(prevCenter, prevZoom, { animate: false });
+      }, 80);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const container = document.getElementById('map-container');
+        if (container && container.classList.contains('map-fullscreen')) {
+          toggleMapFullscreen();
+        }
+      }
+    });
 
     // =========================================================================
     // CONTROL DE TARJETAS EXPANDIBLES / COMPRIMIBLES
