@@ -103,6 +103,53 @@
       </div>
     </div>
 
+    <!-- BARRA DE INDICADORES GLOBALES (KPIs DE LA RED) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+          <i data-feather="activity" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Estaciones Online</p>
+          <p id="kpi-online" class="text-xl font-extrabold text-slate-900 dark:text-white">-- / --</p>
+          <p id="kpi-online-sub" class="text-[11px] text-slate-400 truncate">Verificando red...</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
+          <i data-feather="thermometer" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Temp. Máxima</p>
+          <p id="kpi-tmax" class="text-xl font-extrabold text-rose-600 dark:text-rose-400">-- °C</p>
+          <p id="kpi-tmax-est" class="text-[11px] text-slate-400 truncate">--</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 shrink-0">
+          <i data-feather="wind" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Temp. Mínima</p>
+          <p id="kpi-tmin" class="text-xl font-extrabold text-cyan-600 dark:text-cyan-400">-- °C</p>
+          <p id="kpi-tmin-est" class="text-[11px] text-slate-400 truncate">--</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
+          <i data-feather="cloud-rain" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mayor Lluvia Hoy</p>
+          <p id="kpi-rain" class="text-xl font-extrabold text-blue-600 dark:text-blue-400">-- mm</p>
+          <p id="kpi-rain-est" class="text-[11px] text-slate-400 truncate">--</p>
+        </div>
+      </div>
+    </div>
+
     <!-- SECCIÓN DE MAPA PANORÁMICO SUPERIOR -->
     <div id="map-container" class="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 transition-all space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -143,26 +190,117 @@
       </div>
     </div>
 
-    <!-- SECCIÓN GRILLA DE ESTACIONES (ANCHO COMPLETO) -->
-    <div class="space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-          <i data-feather="radio" class="h-5 w-5 text-emerald-500"></i> Estaciones Monitoreadas
-        </h3>
+    <!-- SECCIÓN PANEL DE ESTACIONES: TABLA INTERACTIVA / TARJETAS + FILTROS -->
+    <div id="estaciones-panel" class="space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <i data-feather="radio" class="h-5 w-5 text-emerald-500"></i> Estaciones Monitoreadas
+          </h3>
+          <span id="contador-estaciones" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300">
+            Cargando...
+          </span>
+        </div>
 
-        <!-- BOTONES DE CONTROL: COMPRIMIR / EXPANDIR TODAS -->
-        <div class="flex items-center gap-2">
-          <button onclick="comprimirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
-            <i data-feather="minimize-2" class="h-3.5 w-3.5 text-slate-400"></i> Comprimir todas
-          </button>
-          <button onclick="expandirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
-            <i data-feather="maximize-2" class="h-3.5 w-3.5 text-sky-500"></i> Expandir todas
-          </button>
+        <!-- CONTROLES DE VISTA Y TARJETAS -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Botones Comprimir/Expandir (visibles en Vista Tarjetas) -->
+          <div id="card-controls" class="hidden flex items-center gap-2">
+            <button type="button" onclick="comprimirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+              <i data-feather="minimize-2" class="h-3.5 w-3.5 text-slate-400"></i> Comprimir
+            </button>
+            <button type="button" onclick="expandirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+              <i data-feather="maximize-2" class="h-3.5 w-3.5 text-sky-500"></i> Expandir
+            </button>
+          </div>
+
+          <!-- Selector de Vista: Tabla vs Tarjetas -->
+          <div class="inline-flex rounded-xl bg-white dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700/60 shadow-sm">
+            <button id="btn-view-tabla" type="button" onclick="cambiarVista('tabla')" class="text-xs px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold flex items-center gap-1.5 transition-all">
+              <i data-feather="list" class="h-3.5 w-3.5"></i> Tabla
+            </button>
+            <button id="btn-view-tarjetas" type="button" onclick="cambiarVista('tarjetas')" class="text-xs px-3 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1.5 transition-all">
+              <i data-feather="grid" class="h-3.5 w-3.5"></i> Tarjetas
+            </button>
+          </div>
         </div>
       </div>
 
-      <div id="grid-estaciones" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        <!-- Las tarjetas se generan dinámicamente mediante JavaScript -->
+      <!-- BARRA DE BÚSQUEDA Y FILTROS -->
+      <div class="bg-white dark:bg-slate-800 p-3.5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex flex-col xl:flex-row gap-3 xl:items-center justify-between">
+        <!-- Buscador + Estado -->
+        <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <i data-feather="search" class="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-estaciones" type="text" placeholder="Buscar estación, localidad o tecnología..." oninput="aplicarFiltros()" class="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all">
+            <button id="btn-clear-search" type="button" onclick="limpiarBusqueda()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i data-feather="x" class="h-3.5 w-3.5"></i>
+            </button>
+          </div>
+
+          <select id="filter-estado" onchange="aplicarFiltros()" aria-label="Filtrar por estado" class="text-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+            <option value="todos">Todos los estados</option>
+            <option value="online">Solo Online</option>
+            <option value="offline">Sin conexión</option>
+          </select>
+        </div>
+
+        <!-- Filtros por Región -->
+        <div id="region-filters" class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-region="todas" onclick="setRegionFiltro('todas')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-sky-600 text-white shadow-sm transition-all">Todas</button>
+          <button type="button" data-region="Valles y Capital" onclick="setRegionFiltro('Valles y Capital')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Valles y Capital</button>
+          <button type="button" data-region="Anta y Sur" onclick="setRegionFiltro('Anta y Sur')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Anta y Sur</button>
+          <button type="button" data-region="Norte de Salta" onclick="setRegionFiltro('Norte de Salta')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Norte de Salta</button>
+          <button type="button" data-region="Jujuy" onclick="setRegionFiltro('Jujuy')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Jujuy</button>
+        </div>
+      </div>
+
+      <!-- VISTA TABLA INTERACTIVA (POR DEFECTO) -->
+      <div id="tabla-wrapper" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 uppercase text-[11px] font-bold tracking-wider select-none">
+                <th class="py-3 px-4 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors" onclick="ordenarTabla('nombre')">
+                  <span class="inline-flex items-center gap-1">Estación / Localidad <span id="sort-nombre" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors hidden md:table-cell" onclick="ordenarTabla('region')">
+                  <span class="inline-flex items-center gap-1">Región <span id="sort-region" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors" onclick="ordenarTabla('status')">
+                  <span class="inline-flex items-center gap-1">Estado <span id="sort-status" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors text-right" onclick="ordenarTabla('tempNum')">
+                  <span class="inline-flex items-center justify-end gap-1">Temp <span id="sort-tempNum" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors text-right" onclick="ordenarTabla('humNum')">
+                  <span class="inline-flex items-center justify-end gap-1">Humedad <span id="sort-humNum" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors text-right" onclick="ordenarTabla('lluviaNum')">
+                  <span class="inline-flex items-center justify-end gap-1">Lluvia Día <span id="sort-lluviaNum" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 hidden sm:table-cell">Actualizado</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-estaciones" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+              <!-- Filas generadas dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+        <div id="empty-state-tabla" class="hidden py-10 text-center text-slate-400 text-xs">
+          No se encontraron estaciones con los filtros aplicados.
+        </div>
+      </div>
+
+      <!-- VISTA TARJETAS (OPCIONAL) -->
+      <div id="grid-wrapper" class="hidden">
+        <div id="grid-estaciones" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <!-- Las tarjetas se generan dinámicamente mediante JavaScript -->
+        </div>
+        <div id="empty-state-grid" class="hidden py-10 text-center text-slate-400 text-xs bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/60">
+          No se encontraron estaciones con los filtros aplicados.
+        </div>
       </div>
     </div>
 
@@ -270,6 +408,7 @@
         id: 'cerrillos',
         nombre: 'EEA Cerrillos',
         localidad: 'Cerrillos - Salta',
+        region: 'Valles y Capital',
         lat: -24.894167,
         lng: -65.470833,
         url: 'https://intasalta.github.io/ema_cerrillos/',
@@ -279,6 +418,7 @@
         id: 'yuto',
         nombre: 'EECT Yuto',
         localidad: 'Yuto - Jujuy',
+        region: 'Jujuy',
         lat: -23.5834012113927, 
         lng: -64.50683982631895,
         url: 'https://intasalta.github.io/ema_yuto/',
@@ -288,6 +428,7 @@
         id: 'eet3119',
         nombre: 'EET 3119',
         localidad: 'El Galpón - Salta',
+        region: 'Anta y Sur',
         lat: -25.37, 
         lng: -64.63,
         url: 'https://intasalta.github.io/ema_elgalpon/',
@@ -297,15 +438,19 @@
         id: 'abrapampa',
         nombre: 'EEA Abra Pampa',
         localidad: 'Abra Pampa - Jujuy',
+        region: 'Jujuy',
         lat: -22.722,
         lng: -65.696,
         url: 'https://intasalta.github.io/ema_abrapampa/',
-        tipo: 'davis'
+        tipo: 'weatherlink_json',
+        badge: 'SIGA INTA',
+        jsonUrl: 'https://intasalta.github.io/ema_abrapampa/current.json'
       },
       {
         id: 'chaguaral',
         nombre: 'Chaguaral',
         localidad: 'Chaguaral - Orán, Salta',
+        region: 'Norte de Salta',
         lat: -24.166458585731,
         lng: -63.985500050144,
         url: 'https://intasalta.github.io/ema_chaguaral/',
@@ -317,6 +462,7 @@
         id: 'mollinedo',
         nombre: 'Mollinedo',
         localidad: 'Cnel. Mollinedo - Anta, Salta',
+        region: 'Anta y Sur',
         lat: -24.53321,
         lng: -64.09959,
         url: 'https://intasalta.github.io/ema_mollinedo/',
@@ -328,6 +474,7 @@
         id: 'eet3167',
         nombre: 'Escuela de Ed. Técnica 3167',
         localidad: 'Las Lajitas - Salta',
+        region: 'Anta y Sur',
         lat: -24.743391958553925, 
         lng: -64.2493717369287,
         url: 'https://intasalta.github.io/ema_lajitas/',
@@ -337,6 +484,7 @@
         id: 'abradelsol',
         nombre: 'Abra del Sol',
         localidad: 'Pichanal - Salta',
+        region: 'Norte de Salta',
         lat: -23.30403, 
         lng: -64.20282,
         url: 'https://intasalta.github.io/ema_abradelsol/',
@@ -346,6 +494,7 @@
         id: 'elbrete',
         nombre: 'El Brete - SPMF',
         localidad: 'El Brete - Jujuy',
+        region: 'Jujuy',
         lat: -24.235585281334902, 
         lng: -65.18225916823062,
         url: 'https://intasalta.github.io/ema_elbrete/',
@@ -355,6 +504,7 @@
         id: 'lavina',
         nombre: 'Finca San Antonio',
         localidad: 'La Viña - Salta',
+        region: 'Valles y Capital',
         lat: -25.4725,
         lng: -65.567778,
         url: 'https://intasalta.github.io/ema_lavina/',
@@ -364,6 +514,7 @@
         id: 'sec5085',
         nombre: 'Colegio Sec. N° 5085',
         localidad: 'Gral. Güemes - Salta',
+        region: 'Valles y Capital',
         lat: -24.6708,
         lng: -65.0498,
         url: 'https://intasalta.github.io/ema_5085mm/',
@@ -375,6 +526,7 @@
         id: 'lacharqueada',
         nombre: 'La Charqueada',
         localidad: 'Anta - Salta',
+        region: 'Anta y Sur',
         lat: -24.5066,
         lng: -63.6908,
         url: 'https://intasalta.github.io/lacharqueada/',
@@ -386,6 +538,7 @@
         id: 'infomet',
         nombre: 'Infomet Bicentenario',
         localidad: 'Parque Bicentenario - Salta',
+        region: 'Valles y Capital',
         lat: -24.730,
         lng: -65.417,
         url: 'https://intasalta.github.io/ema_infomet/index.html',
@@ -397,6 +550,7 @@
         id: 'esc4752',
         nombre: 'Escuela N° 4752 Aráoz Costas',
         localidad: 'Campo Quijano - Salta',
+        region: 'Valles y Capital',
         lat: -24.91155,
         lng: -65.63219,
         url: 'https://intasalta.github.io/ema_esc4752/index.html',
@@ -408,6 +562,7 @@
         id: 'osl',
         nombre: 'Obs. San Lorenzo',
         localidad: 'Villa San Lorenzo - Salta',
+        region: 'Valles y Capital',
         lat: -24.74359,
         lng: -65.48530,
         url: 'https://intasalta.github.io/ema_osl/index.html',
@@ -419,12 +574,121 @@
         id: 'bbvv',
         nombre: 'Bomberos Voluntarios La Silleta',
         localidad: 'La Silleta - Salta',
+        region: 'Valles y Capital',
         lat: -24.88107,
         lng: -65.590025,
         url: 'https://intasalta.github.io/ema_bbvv/',
         tipo: 'json',
         badge: 'BBVV',
         jsonUrl: 'https://intasalta.github.io/ema_bbvv/datos_actuales.json'
+      },
+      {
+        id: 'cienleguas',
+        nombre: 'EMA Cien Leguas',
+        localidad: 'Cien Leguas - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -25.02847,
+        lng: -63.10746,
+        url: 'https://intasalta.github.io/ema_cienleguas/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_cienleguas/current.json'
+      },
+      {
+        id: 'buenaventura',
+        nombre: 'EMA Buenaventura',
+        localidad: 'El Yeso - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -24.97721,
+        lng: -64.37366,
+        url: 'https://intasalta.github.io/ema_buenaventura/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_buenaventura/current.json'
+      },
+      {
+        id: 'campoazul',
+        nombre: 'EMA Campo Azul',
+        localidad: 'Esteco - Metán, Salta',
+        region: 'Anta y Sur',
+        lat: -25.43958,
+        lng: -64.85428,
+        url: 'https://intasalta.github.io/ema_campoazul/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_campoazul/current.json'
+      },
+      {
+        id: 'hornillos',
+        nombre: 'Hornillos - IPAF NOA',
+        localidad: 'Hornillos - Jujuy',
+        region: 'Jujuy',
+        lat: -23.66,
+        lng: -65.43,
+        url: 'https://intasalta.github.io/ema_hornillos/',
+        tipo: 'weatherlink_json',
+        badge: 'SIGA INTA',
+        jsonUrl: 'https://intasalta.github.io/ema_hornillos/current.json'
+      },
+      {
+        id: 'svo',
+        nombre: 'Sta. Victoria Oeste',
+        localidad: 'Santa Victoria Oeste - Salta',
+        region: 'Norte de Salta',
+        lat: -22.25,
+        lng: -64.96,
+        url: 'https://intasalta.github.io/ema_svo/',
+        tipo: 'weatherlink_json',
+        badge: 'SIGA INTA',
+        jsonUrl: 'https://intasalta.github.io/ema_svo/current.json'
+      },
+      {
+        id: 'donbruno',
+        nombre: 'EMA Don Bruno',
+        localidad: 'Weisburg - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -25.23216,
+        lng: -63.32219,
+        url: 'https://intasalta.github.io/ema_donbruno/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_donbruno/current.json'
+      },
+      {
+        id: 'eltrebol',
+        nombre: 'EMA El Trébol',
+        localidad: 'El Yeso - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -24.97723,
+        lng: -64.37375,
+        url: 'https://intasalta.github.io/ema_eltrebol/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_eltrebol/current.json'
+      },
+      {
+        id: 'pozo',
+        nombre: 'EMA Pozo de la Espuela',
+        localidad: 'Pozo de la Espuela - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -24.65607,
+        lng: -63.92168,
+        url: 'https://intasalta.github.io/ema_pozo/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_pozo/current.json'
+      },
+      {
+        id: 'sara',
+        nombre: 'EMA Sara',
+        localidad: 'Colonia Santa Rosa - Orán, Salta',
+        region: 'Norte de Salta',
+        lat: -23.45417,
+        lng: -64.40972,
+        url: 'https://intasalta.github.io/ema_sara/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_sara/current.json'
       }
     ];
 
@@ -536,7 +800,26 @@
       return null;
     }
 
-    // 4. FUNCIÓN PARA CARGAR DATOS SEGÚN TIPO DE ESTACIÓN
+    // 4. HELPER DE POPUP ACTIVO Y CARGA DE DATOS SEGÚN TIPO DE ESTACIÓN
+    function bindPopupActivo(estacion, subtituloEstado, etiquetaLluvia, temp, hum, lluvia, ultimaAct) {
+      estacion.marker.setIcon(greenIcon);
+      estacion.marker.bindPopup(`
+        <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
+          <b style="font-size: 14px; color: #1e293b;">${estacion.nombre}</b><br>
+          <span style="color: #16a34a; font-weight: bold; font-size: 11px;">● ${subtituloEstado}</span><br>
+          <hr style="margin: 4px 0; border: 0; border-top: 1px solid #e2e8f0;">
+          <div>Temp: <b>${temp}</b> | Hum: <b>${hum}</b></div>
+          <div>${etiquetaLluvia}: <b style="color: #0284c7;">${lluvia}</b></div>
+          <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
+            <b>Actualizado:</b> ${ultimaAct}
+          </div>
+          <div style="margin-top: 6px;">
+            <a href="${estacion.url}" target="_blank" style="color: #0284c7; font-weight: 600; text-decoration: underline;">Ver Dashboard</a>
+          </div>
+        </div>
+      `);
+    }
+
     async function cargarDatosEstacion(estacion) {
       if (estacion.tipo === 'imetos') {
         await cargarDatosImetos(estacion);
@@ -544,6 +827,8 @@
         await cargarDatosEcowitt(estacion);
       } else if (estacion.tipo === 'json') {
         await cargarDatosJson(estacion);
+      } else if (estacion.tipo === 'weatherlink_json') {
+        await cargarDatosWeatherLinkJson(estacion);
       } else {
         await cargarDatosDavis(estacion);
       }
@@ -597,24 +882,7 @@
         }
 
         actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta);
-
-        // Actualizar marcador y popup
-        estacion.marker.setIcon(greenIcon);
-        estacion.marker.bindPopup(`
-          <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
-            <b style="font-size: 14px; color: #1e293b;">${estacion.nombre}</b><br>
-            <span style="color: #16a34a; font-weight: bold; font-size: 11px;">● Activa (iMetos)</span><br>
-            <hr style="margin: 4px 0; border: 0; border-top: 1px solid #e2e8f0;">
-            <div>Temp: <b>${temp}</b> | Hum: <b>${hum}</b></div>
-            <div>Lluvia 24h: <b style="color: #0284c7;">${lluvia}</b></div>
-            <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
-              <b>Actualizado:</b> ${ultimaAct}
-            </div>
-            <div style="margin-top: 6px;">
-              <a href="${estacion.url}" target="_blank" style="color: #0284c7; font-weight: 600; text-decoration: underline;">Ver Dashboard</a>
-            </div>
-          </div>
-        `);
+        bindPopupActivo(estacion, 'Activa (iMetos)', 'Lluvia 24h', temp, hum, lluvia, ultimaAct);
 
       } catch (err) {
         console.error(`Error cargando iMetos ${estacion.id}:`, err);
@@ -653,23 +921,7 @@
         });
 
         actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta);
-
-        estacion.marker.setIcon(greenIcon);
-        estacion.marker.bindPopup(`
-          <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
-            <b style="font-size: 14px; color: #1e293b;">${estacion.nombre}</b><br>
-            <span style="color: #16a34a; font-weight: bold; font-size: 11px;">● Activa</span><br>
-            <hr style="margin: 4px 0; border: 0; border-top: 1px solid #e2e8f0;">
-            <div>Temp: <b>${temp}</b> | Hum: <b>${hum}</b></div>
-            <div>Lluvia día: <b style="color: #0284c7;">${lluvia}</b></div>
-            <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
-              <b>Actualizado:</b> ${ultimaAct}
-            </div>
-            <div style="margin-top: 6px;">
-              <a href="${estacion.url}" target="_blank" style="color: #0284c7; font-weight: 600; text-decoration: underline;">Ver Dashboard</a>
-            </div>
-          </div>
-        `);
+        bindPopupActivo(estacion, 'Activa', 'Lluvia día', temp, hum, lluvia, ultimaAct);
 
       } catch (err) {
         console.error(`Error cargando ${estacion.id}:`, err);
@@ -758,30 +1010,14 @@
         }
 
         actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta);
-
-        estacion.marker.setIcon(greenIcon);
-        estacion.marker.bindPopup(`
-          <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
-            <b style="font-size: 14px; color: #1e293b;">${estacion.nombre}</b><br>
-            <span style="color: #16a34a; font-weight: bold; font-size: 11px;">● Activa (Ecowitt)</span><br>
-            <hr style="margin: 4px 0; border: 0; border-top: 1px solid #e2e8f0;">
-            <div>Temp: <b>${temp}</b> | Hum: <b>${hum}</b></div>
-            <div>Lluvia día: <b style="color: #0284c7;">${lluvia}</b></div>
-            <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
-              <b>Actualizado:</b> ${ultimaAct}
-            </div>
-            <div style="margin-top: 6px;">
-              <a href="${estacion.url}" target="_blank" style="color: #0284c7; font-weight: 600; text-decoration: underline;">Ver Dashboard</a>
-            </div>
-          </div>
-        `);
+        bindPopupActivo(estacion, 'Activa (Ecowitt)', 'Lluvia día', temp, hum, lluvia, ultimaAct);
       } catch (err) {
         console.error(`Error cargando Ecowitt ${estacion.id}:`, err);
         marcarEstacionOffline(estacion);
       }
     }
 
-    // CARGA PARA ESTACIONES CON API JSON (Infomet Bicentenario, Esc. 4752 Campo Quijano)
+    // CARGA PARA ESTACIONES CON API JSON (Infomet, Esc. 4752, Obs. San Lorenzo, BBVV)
     async function cargarDatosJson(estacion) {
       try {
         const jsonUrl = estacion.jsonUrl || (estacion.url.replace(/\/[^\/]*$/, '/') + 'datos_actuales.json');
@@ -812,31 +1048,72 @@
         }
 
         actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta);
-
         const badgeText = estacion.badge || 'Online';
-        estacion.marker.setIcon(greenIcon);
-        estacion.marker.bindPopup(`
-          <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
-            <b style="font-size: 14px; color: #1e293b;">${estacion.nombre}</b><br>
-            <span style="color: #16a34a; font-weight: bold; font-size: 11px;">● Activa (${badgeText})</span><br>
-            <hr style="margin: 4px 0; border: 0; border-top: 1px solid #e2e8f0;">
-            <div>Temp: <b>${temp}</b> | Hum: <b>${hum}</b></div>
-            <div>Lluvia día: <b style="color: #0284c7;">${lluvia}</b></div>
-            <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
-              <b>Actualizado:</b> ${ultimaAct}
-            </div>
-            <div style="margin-top: 6px;">
-              <a href="${estacion.url}" target="_blank" style="color: #0284c7; font-weight: 600; text-decoration: underline;">Ver Dashboard</a>
-            </div>
-          </div>
-        `);
+        bindPopupActivo(estacion, `Activa (${badgeText})`, 'Lluvia día', temp, hum, lluvia, ultimaAct);
       } catch (err) {
         console.error(`Error cargando JSON ${estacion.id}:`, err);
         marcarEstacionOffline(estacion);
       }
     }
 
+    // CARGA PARA ESTACIONES WEATHERLINK / GRUPO LUCCI DESDE current.json
+    async function cargarDatosWeatherLinkJson(estacion) {
+      try {
+        const jsonUrl = estacion.jsonUrl || (estacion.url.replace(/\/[^\/]*$/, '/') + 'current.json');
+        const res = await fetch(jsonUrl + '?t=' + Date.now());
+        if (!res.ok) throw new Error("No disponible");
+        const c = await res.json();
+
+        const tempVal = c.temp_out !== null && c.temp_out !== undefined ? Number(c.temp_out) : null;
+        const humVal = c.hum_out !== null && c.hum_out !== undefined ? Number(c.hum_out) : null;
+        const lluviaVal = c.rain_day !== null && c.rain_day !== undefined ? Number(c.rain_day) : 0;
+
+        const temp = tempVal !== null && !isNaN(tempVal) ? `${tempVal.toFixed(1)} °C` : '-- °C';
+        const hum = humVal !== null && !isNaN(humVal) ? `${Math.round(humVal)} %` : '-- %';
+        const lluvia = `${(!isNaN(lluviaVal) ? lluviaVal : 0).toFixed(1)} mm`;
+
+        let ultimaAct = 'Sin registro';
+        let horaCorta = '--:--';
+        if (c.station_date || c.station_time) {
+          const dStr = c.station_date || '';
+          const tStr = c.station_time || '';
+          ultimaAct = dStr && tStr ? `${dStr} - ${tStr} hs` : (dStr || `${tStr} hs`);
+          horaCorta = tStr ? `${tStr} hs` : '--:--';
+        }
+
+        actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta);
+        const badgeText = estacion.badge || 'Online';
+        bindPopupActivo(estacion, `Activa (${badgeText})`, 'Lluvia día', temp, hum, lluvia, ultimaAct);
+      } catch (err) {
+        console.error(`Error cargando WeatherLink JSON ${estacion.id}:`, err);
+        marcarEstacionOffline(estacion);
+      }
+    }
+
+    function parseNum(str) {
+      if (str === null || str === undefined) return null;
+      const m = String(str).replace(',', '.').match(/-?\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : null;
+    }
+
     function actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta) {
+      if (!horaCorta && ultimaAct) {
+        const matchHora = ultimaAct.match(/\b\d{1,2}:\d{2}\b/);
+        horaCorta = matchHora ? `${matchHora[0]} hs` : ultimaAct;
+      }
+
+      estacion.state = {
+        status: 'online',
+        tempNum: parseNum(temp),
+        humNum: parseNum(hum),
+        lluviaNum: parseNum(lluvia),
+        tempStr: temp,
+        humStr: hum,
+        lluviaStr: lluvia,
+        ultimaAct: ultimaAct,
+        horaCorta: horaCorta || '--:--'
+      };
+
       const elTemp = document.getElementById(`temp-${estacion.id}`);
       const elHum = document.getElementById(`hum-${estacion.id}`);
       const elLluvia = document.getElementById(`lluvia-${estacion.id}`);
@@ -848,11 +1125,6 @@
       if (elHum) elHum.innerText = hum;
       if (elLluvia) elLluvia.innerText = lluvia;
       if (elTime) elTime.innerText = ultimaAct;
-
-      if (!horaCorta && ultimaAct) {
-        const matchHora = ultimaAct.match(/\b\d{1,2}:\d{2}\b/);
-        horaCorta = matchHora ? `${matchHora[0]} hs` : ultimaAct;
-      }
 
       if (elMini) {
         elMini.innerHTML = `
@@ -880,9 +1152,24 @@
         statusElem.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20";
         statusElem.innerText = "Online";
       }
+
+      actualizarKPIs();
+      renderVistaEstaciones();
     }
 
     function marcarEstacionOffline(estacion) {
+      estacion.state = {
+        status: 'offline',
+        tempNum: null,
+        humNum: null,
+        lluviaNum: null,
+        tempStr: '-- °C',
+        humStr: '-- %',
+        lluviaStr: '-- mm',
+        ultimaAct: 'Sin conexión',
+        horaCorta: '--:--'
+      };
+
       estacion.marker.setIcon(redIcon);
       const statusElem = document.getElementById(`status-${estacion.id}`);
       if (statusElem) {
@@ -900,14 +1187,33 @@
           <a href="${estacion.url}" target="_blank" style="color: #0284c7; text-decoration: underline; font-size:12px;">Intentar abrir Dashboard</a>
         </div>
       `);
+
+      actualizarKPIs();
+      renderVistaEstaciones();
     }
 
     // =========================================================================
-    // 5. GENERAR TARJETAS EN LA GRILLA CON COMPRESIÓN Y EXPANSIÓN
+    // 5. GENERAR TARJETAS, TABLA INTERACTIVA, KPIs Y FILTROS
     // =========================================================================
     const grid = document.getElementById('grid-estaciones');
+    let vistaActual = 'tabla';
+    let regionFiltro = 'todas';
+    let sortCol = null;
+    let sortDir = 'asc';
 
     estaciones.forEach(est => {
+      est.state = {
+        status: 'loading',
+        tempNum: null,
+        humNum: null,
+        lluviaNum: null,
+        tempStr: '-- °C',
+        humStr: '-- %',
+        lluviaStr: '-- mm',
+        ultimaAct: 'Cargando...',
+        horaCorta: '--:--'
+      };
+
       // Marcador inicial
       est.marker = L.marker([est.lat, est.lng]).addTo(markersGroup)
         .bindPopup(`<b>${est.nombre}</b><br>Verificando estado...`);
@@ -968,9 +1274,14 @@
               <span id="time-${est.id}" class="font-medium text-slate-600 dark:text-slate-300">Cargando...</span>
             </div>
 
-            <a href="${est.url}" target="_blank" class="flex items-center justify-center gap-2 w-full py-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs rounded-xl transition-all shadow-sm">
-              Ver Dashboard Completo <i data-feather="external-link" class="h-3.5 w-3.5"></i>
-            </a>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="ubicarEnMapa('${est.id}')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center gap-1 transition-all" title="Ubicar en el mapa">
+                📍 Mapa
+              </button>
+              <a href="${est.url}" target="_blank" class="flex-1 flex items-center justify-center gap-2 py-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs rounded-xl transition-all shadow-sm">
+                Ver Dashboard <i data-feather="external-link" class="h-3.5 w-3.5"></i>
+              </a>
+            </div>
           </div>
 
         </div>
@@ -979,6 +1290,274 @@
 
       cargarDatosEstacion(est);
     });
+
+    function actualizarKPIs() {
+      const total = estaciones.length;
+      const onlineList = estaciones.filter(e => e.state.status === 'online');
+      const offlineCount = estaciones.filter(e => e.state.status === 'offline').length;
+      const loadingCount = total - onlineList.length - offlineCount;
+
+      const elOnline = document.getElementById('kpi-online');
+      const elOnlineSub = document.getElementById('kpi-online-sub');
+      if (elOnline) elOnline.innerText = `${onlineList.length} / ${total}`;
+      if (elOnlineSub) {
+        if (loadingCount > 0) {
+          elOnlineSub.innerText = `${loadingCount} verificando...`;
+        } else if (offlineCount > 0) {
+          elOnlineSub.innerText = `${offlineCount} sin conexión`;
+        } else {
+          elOnlineSub.innerText = 'Toda la red operativa';
+        }
+      }
+
+      const conTemp = onlineList.filter(e => e.state.tempNum !== null);
+      if (conTemp.length > 0) {
+        const maxEst = conTemp.reduce((a, b) => (b.state.tempNum > a.state.tempNum ? b : a));
+        const minEst = conTemp.reduce((a, b) => (b.state.tempNum < a.state.tempNum ? b : a));
+        document.getElementById('kpi-tmax').innerText = `${maxEst.state.tempNum.toFixed(1)} °C`;
+        document.getElementById('kpi-tmax-est').innerText = maxEst.nombre;
+        document.getElementById('kpi-tmin').innerText = `${minEst.state.tempNum.toFixed(1)} °C`;
+        document.getElementById('kpi-tmin-est').innerText = minEst.nombre;
+      }
+
+      const conLluvia = onlineList.filter(e => e.state.lluviaNum !== null);
+      if (conLluvia.length > 0) {
+        const maxRain = conLluvia.reduce((a, b) => (b.state.lluviaNum > a.state.lluviaNum ? b : a));
+        document.getElementById('kpi-rain').innerText = `${maxRain.state.lluviaNum.toFixed(1)} mm`;
+        document.getElementById('kpi-rain-est').innerText = maxRain.state.lluviaNum > 0 ? maxRain.nombre : 'Sin registros de lluvia';
+      }
+    }
+
+    function getEstacionesFiltradas() {
+      const q = (document.getElementById('search-estaciones')?.value || '').trim().toLowerCase();
+      const estadoFiltro = document.getElementById('filter-estado')?.value || 'todos';
+
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+      return estaciones.filter(est => {
+        if (regionFiltro !== 'todas' && est.region !== regionFiltro) return false;
+        if (estadoFiltro === 'online' && est.state.status !== 'online') return false;
+        if (estadoFiltro === 'offline' && est.state.status !== 'offline') return false;
+        if (q) {
+          const texto = `${est.nombre} ${est.localidad} ${est.region || ''} ${est.badge || ''} ${est.tipo}`.toLowerCase();
+          if (!texto.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderVistaEstaciones() {
+      const filtradas = getEstacionesFiltradas();
+      const filtradasIds = new Set(filtradas.map(e => e.id));
+
+      // Contador
+      const elCont = document.getElementById('contador-estaciones');
+      if (elCont) {
+        elCont.innerText = filtradas.length === estaciones.length
+          ? `${estaciones.length} estaciones`
+          : `Mostrando ${filtradas.length} de ${estaciones.length}`;
+      }
+
+      // Sincronizar marcadores en el mapa según filtros
+      estaciones.forEach(est => {
+        if (!est.marker) return;
+        const visible = filtradasIds.has(est.id);
+        const onMap = markersGroup.hasLayer(est.marker);
+        if (visible && !onMap) markersGroup.addLayer(est.marker);
+        if (!visible && onMap) markersGroup.removeLayer(est.marker);
+
+        const cardEl = document.getElementById(`card-${est.id}`);
+        if (cardEl) cardEl.classList.toggle('hidden', !visible);
+      });
+
+      const emptyGrid = document.getElementById('empty-state-grid');
+      if (emptyGrid) emptyGrid.classList.toggle('hidden', filtradas.length > 0);
+
+      // Ordenar para la tabla
+      const ordenadas = [...filtradas];
+      if (sortCol) {
+        ordenadas.sort((a, b) => {
+          let va, vb;
+          if (sortCol === 'nombre' || sortCol === 'region') {
+            va = (a[sortCol] || '').toLowerCase();
+            vb = (b[sortCol] || '').toLowerCase();
+            return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+          }
+          if (sortCol === 'status') {
+            const rank = { online: 0, loading: 1, offline: 2 };
+            va = rank[a.state.status] ?? 3;
+            vb = rank[b.state.status] ?? 3;
+            return sortDir === 'asc' ? va - vb : vb - va;
+          }
+          va = a.state[sortCol];
+          vb = b.state[sortCol];
+          if (va === null && vb === null) return 0;
+          if (va === null) return 1;
+          if (vb === null) return -1;
+          return sortDir === 'asc' ? va - vb : vb - va;
+        });
+      }
+
+      const tbody = document.getElementById('tbody-estaciones');
+      const emptyTabla = document.getElementById('empty-state-tabla');
+      if (emptyTabla) emptyTabla.classList.toggle('hidden', ordenadas.length > 0);
+
+      if (tbody) {
+        tbody.innerHTML = ordenadas.map(est => {
+          const s = est.state;
+          const badgeTec = est.tipo === 'imetos'
+            ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">iMetos</span>'
+            : est.tipo === 'ecowitt'
+              ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-mono font-semibold border border-emerald-500/20">Ecowitt</span>'
+              : est.badge
+                ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">${est.badge}</span>`
+                : '';
+
+          let statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/10 text-slate-500 border border-slate-500/20">Verificando</span>';
+          if (s.status === 'online') {
+            statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Online</span>';
+          } else if (s.status === 'offline') {
+            statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/20"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Offline</span>';
+          }
+
+          let actHtml = `<span class="text-slate-400">${s.ultimaAct}</span>`;
+          if (s.ultimaAct && s.ultimaAct.includes(' - ')) {
+            const partes = s.ultimaAct.split(' - ');
+            let fechaTxt = (partes[0] || '').trim();
+            let horaTxt = (partes[1] || '').trim();
+            if (/^\d{2}\/\d{2}\/\d{2}$/.test(fechaTxt)) {
+              fechaTxt = fechaTxt.replace(/^(\d{2}\/\d{2}\/)(\d{2})$/, '$120$2');
+            }
+            if (horaTxt && !horaTxt.toLowerCase().includes('hs')) {
+              horaTxt = `${horaTxt} hs`;
+            }
+            actHtml = `
+              <div class="font-medium text-slate-600 dark:text-slate-300 leading-tight">${fechaTxt}</div>
+              <div class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5">${horaTxt}</div>
+            `;
+          }
+
+          return `
+            <tr onclick="ubicarEnMapa('${est.id}')" class="hover:bg-sky-50/60 dark:hover:bg-slate-700/30 transition-colors cursor-pointer">
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">${est.nombre}</span>
+                  ${badgeTec}
+                </div>
+                <div class="text-[11px] text-slate-400">${est.localidad}</div>
+              </td>
+              <td class="py-3 px-3 text-slate-500 dark:text-slate-400 hidden md:table-cell">${est.region || '-'}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${statusPill}</td>
+              <td class="py-3 px-3 text-right font-mono font-bold text-slate-800 dark:text-white whitespace-nowrap">${s.tempStr}</td>
+              <td class="py-3 px-3 text-right font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">${s.humStr}</td>
+              <td class="py-3 px-3 text-right font-mono font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap">${s.lluviaStr}</td>
+              <td class="py-3 px-3 text-[11px] hidden sm:table-cell whitespace-nowrap" title="${s.ultimaAct}">${actHtml}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5" onclick="event.stopPropagation()">
+                  <button type="button" onclick="ubicarEnMapa('${est.id}')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 text-[11px] font-semibold transition-all" title="Ubicar en el mapa">
+                    📍
+                  </button>
+                  <a href="${est.url}" target="_blank" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition-all shadow-sm">
+                    Ver ↗
+                  </a>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function aplicarFiltros() {
+      renderVistaEstaciones();
+    }
+
+    function limpiarBusqueda() {
+      const input = document.getElementById('search-estaciones');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      aplicarFiltros();
+    }
+
+    function setRegionFiltro(region) {
+      regionFiltro = region;
+      document.querySelectorAll('.region-btn').forEach(btn => {
+        const activo = btn.getAttribute('data-region') === region;
+        btn.className = activo
+          ? 'region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-sky-600 text-white shadow-sm transition-all'
+          : 'region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all';
+      });
+      aplicarFiltros();
+      recentrarMapa();
+    }
+
+    function ordenarTabla(col) {
+      const numericCols = ['tempNum', 'humNum', 'lluviaNum'];
+      if (sortCol === col) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortCol = col;
+        sortDir = numericCols.includes(col) ? 'desc' : 'asc';
+      }
+
+      document.querySelectorAll('[id^="sort-"]').forEach(el => {
+        el.innerText = '⇅';
+        el.className = 'text-[10px] opacity-60';
+      });
+      const activeIndicator = document.getElementById(`sort-${col}`);
+      if (activeIndicator) {
+        activeIndicator.innerText = sortDir === 'asc' ? '▲' : '▼';
+        activeIndicator.className = 'text-[10px] text-sky-500 opacity-100';
+      }
+
+      renderVistaEstaciones();
+    }
+
+    function cambiarVista(vista) {
+      vistaActual = vista;
+      const tablaWrap = document.getElementById('tabla-wrapper');
+      const gridWrap = document.getElementById('grid-wrapper');
+      const btnTabla = document.getElementById('btn-view-tabla');
+      const btnTarjetas = document.getElementById('btn-view-tarjetas');
+      const cardControls = document.getElementById('card-controls');
+
+      if (vista === 'tabla') {
+        tablaWrap.classList.remove('hidden');
+        gridWrap.classList.add('hidden');
+        if (cardControls) cardControls.classList.add('hidden');
+        btnTabla.className = 'text-xs px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold flex items-center gap-1.5 transition-all';
+        btnTarjetas.className = 'text-xs px-3 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1.5 transition-all';
+      } else {
+        tablaWrap.classList.add('hidden');
+        gridWrap.classList.remove('hidden');
+        if (cardControls) cardControls.classList.remove('hidden');
+        btnTarjetas.className = 'text-xs px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold flex items-center gap-1.5 transition-all';
+        btnTabla.className = 'text-xs px-3 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1.5 transition-all';
+      }
+    }
+
+    function ubicarEnMapa(id) {
+      const est = estaciones.find(e => e.id === id);
+      if (!est || !est.marker) return;
+      if (!markersGroup.hasLayer(est.marker)) {
+        markersGroup.addLayer(est.marker);
+      }
+      const mapContainer = document.getElementById('map-container');
+      if (mapContainer && !mapContainer.classList.contains('map-fullscreen')) {
+        mapContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      map.flyTo([est.lat, est.lng], 12, { duration: 0.7 });
+      setTimeout(() => {
+        est.marker.openPopup();
+      }, 350);
+    }
+
+    // Render inicial de tabla y KPIs
+    actualizarKPIs();
+    renderVistaEstaciones();
 
     if (estaciones.length > 0) {
       recentrarMapa();
