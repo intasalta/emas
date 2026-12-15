@@ -98,8 +98,8 @@
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Monitoreo concentrado de agrometeorología para las provincias de Salta y Jujuy</p>
       </div>
       <div class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-        <i data-feather="refresh-cw" class="h-4 w-4 animate-spin"></i>
-        Actualización automática cada hora
+        <i data-feather="refresh-cw" class="h-4 w-4"></i>
+        <span id="ultima-actualizacion">Actualizando datos...</span>
       </div>
     </div>
 
@@ -1459,8 +1459,6 @@
         </div>
       `;
       grid.insertAdjacentHTML('beforeend', cardHTML);
-
-      cargarDatosEstacion(est);
     });
 
     function actualizarKPIs() {
@@ -1874,15 +1872,27 @@
     // Actualización automática de todas las estaciones cada 15 minutos
     const REFRESH_MS = 15 * 60 * 1000;
     let refrescando = false;
-    setInterval(async function() {
-      if (refrescando || document.hidden) return;
+
+    function mostrarHoraActualizacion() {
+      const el = document.getElementById('ultima-actualizacion');
+      if (!el) return;
+      const hh = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+      el.innerText = `Actualizado a las ${hh} hs · se renueva cada ${REFRESH_MS / 60000} min`;
+    }
+
+    async function refrescarTodas() {
+      if (refrescando) return;
       refrescando = true;
       try {
         await Promise.allSettled(estaciones.map(e => cargarDatosEstacion(e)));
       } finally {
         refrescando = false;
+        mostrarHoraActualizacion();
       }
-    }, REFRESH_MS);
+    }
+
+    refrescarTodas();
+    setInterval(() => { if (!document.hidden) refrescarTodas(); }, REFRESH_MS);
   </script>
 </body>
 </html>
