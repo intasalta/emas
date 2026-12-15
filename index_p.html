@@ -63,7 +63,7 @@
     <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
       
       <div class="flex items-center space-x-4">
-        <img src="./logo_inta.png" onerror="this.onerror=null; this.src='./Logo_INTA.png';" alt="Logo INTA" class="h-12 bg-white p-1 rounded-lg shadow-md">
+        <img src="./Logo_INTA.png" alt="Logo INTA" class="h-12 bg-white p-1 rounded-lg shadow-md">
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight">Portal Meteorológico Regional</h1>
           <p class="text-blue-200 text-xs font-medium">Red de Estaciones Meteorológicas Automáticas del INTA - Centro Regional Salta y Jujuy</p>
@@ -795,9 +795,8 @@
     }
 
     function parseCSV(text) {
-      const clean = text.replace(/^﻿/, '').trim();
-      const lines = clean.split(/?
-/);
+      const clean = text.replace(/^\uFEFF/, '').trim();
+      const lines = clean.split(/\r?\n/);
       if (lines.length < 2) return [];
       const headers = parseCSVLine(lines[0]);
       const rows = [];
@@ -1042,10 +1041,8 @@
         const doc = parser.parseFromString(html, 'text/html');
 
         const valoresGrandes = doc.querySelectorAll('.text-3xl');
-        const temp = valoresGrandes[0] ? valoresGrandes[0].innerText.replace('
-', '').trim() : '-- °C';
-        const hum = valoresGrandes[1] ? valoresGrandes[1].innerText.replace('
-', '').trim() : '-- %';
+        const temp = valoresGrandes[0] ? valoresGrandes[0].innerText.replace(/\n/g, '').trim() : '-- °C';
+        const hum = valoresGrandes[1] ? valoresGrandes[1].innerText.replace(/\n/g, '').trim() : '-- %';
 
         const h2Hora = doc.querySelector('h2');
         const ultimaAct = h2Hora ? h2Hora.innerText.trim() : 'Sin registro';
@@ -1053,7 +1050,7 @@
 
         let horaCorta = '--:--';
         if (ultimaAct !== 'Sin registro') {
-          const matchHora = ultimaAct.match(/\d{1,2}:\d{2}/);
+          const matchHora = ultimaAct.match(/\b\d{1,2}:\d{2}\b/);
           horaCorta = matchHora ? `${matchHora[0]} hs` : ultimaAct;
         }
 
@@ -1094,8 +1091,7 @@
         if (!response || !response.ok) throw new Error("No disponible");
 
         const text = await response.text();
-        const rawLines = text.split(/?
-/).map(l => l.trim()).filter(l => l.length > 0);
+        const rawLines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
         if (rawLines.length < 3) throw new Error("Sin datos suficientes");
 
         const h0 = rawLines[0].split(',').map(s => s.trim().toLowerCase());
@@ -1256,14 +1252,14 @@
 
     function actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta, fechaDate, frescuraInfo) {
       if (!horaCorta && ultimaAct) {
-        const matchHora = ultimaAct.match(/\d{1,2}:\d{2}/);
+        const matchHora = ultimaAct.match(/\b\d{1,2}:\d{2}\b/);
         horaCorta = matchHora ? `${matchHora[0]} hs` : ultimaAct;
       }
 
       const esTiempoReal = frescuraInfo.status === 'realtime';
 
       estacion.state = {
-        status: frescuraInfo.status, // 'realtime' | 'delayed'
+        status: frescuraInfo.status,
         etiquetaEstado: frescuraInfo.etiqueta,
         antiguedadTexto: frescuraInfo.antiguedadTexto,
         timestamp: fechaDate ? fechaDate.getTime() : null,
@@ -1489,8 +1485,6 @@
         }
       }
 
-      // Para extremos térmicos y lluvia del día priorizamos las estaciones en tiempo real;
-      // si aún no cargaron, usamos las activas disponibles.
       const baseExtremos = realtimeList.length > 0 ? realtimeList : activasList;
 
       const conTemp = baseExtremos.filter(e => e.state.tempNum !== null);
@@ -1536,7 +1530,6 @@
       const filtradas = getEstacionesFiltradas();
       const filtradasIds = new Set(filtradas.map(e => e.id));
 
-      // Contador
       const elCont = document.getElementById('contador-estaciones');
       if (elCont) {
         elCont.innerText = filtradas.length === estaciones.length
@@ -1544,7 +1537,6 @@
           : `Mostrando ${filtradas.length} de ${estaciones.length}`;
       }
 
-      // Sincronizar marcadores en el mapa según filtros
       estaciones.forEach(est => {
         if (!est.marker) return;
         const visible = filtradasIds.has(est.id);
@@ -1559,7 +1551,6 @@
       const emptyGrid = document.getElementById('empty-state-grid');
       if (emptyGrid) emptyGrid.classList.toggle('hidden', filtradas.length > 0);
 
-      // Ordenar para la tabla
       const ordenadas = [...filtradas];
       if (sortCol) {
         ordenadas.sort((a, b) => {
@@ -1745,7 +1736,6 @@
       }, 350);
     }
 
-    // Render inicial de tabla y KPIs
     actualizarKPIs();
     renderVistaEstaciones();
 
