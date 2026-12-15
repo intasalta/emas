@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Red de Estaciones Meteorológicas Automáticas - INTA CR SALTA-JUJUY</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
+  
+  <!-- Feather Icons -->
+  <script src="https://unpkg.com/feather-icons"></script>
+  
+  <!-- Leaflet CSS & JS (para el mapa interactivo) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    #map { height: 500px; width: 100%; border-radius: 1rem; z-index: 10; }
+    @media (max-width: 640px) {
+      #map { height: 390px; }
+    }
+    #map-container.map-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      z-index: 9999 !important;
+      margin: 0 !important;
+      padding: 1rem !important;
+      background: rgba(15, 23, 42, 0.96) !important;
+      backdrop-filter: blur(8px);
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #map-container.map-fullscreen #map {
+      height: 100% !important;
+      flex: 1 1 auto !important;
+      border-radius: 0.75rem !important;
+    }
+  </style>
+
+  <script>
+    if (localStorage.theme === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+  <!-- HEADER INSTITUCIONAL -->
+  <header class="bg-gradient-to-r from-[#0B7BAF] via-[#08618B] to-[#054869] text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+      
+      <div class="flex items-center space-x-4">
+        <img src="./Logo_INTA.png" alt="Logo INTA" class="h-12 bg-white p-1 rounded-lg shadow-md">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Portal Meteorológico Regional</h1>
+          <p class="text-blue-200 text-xs font-medium">Red de Estaciones Meteorológicas Automáticas del INTA - Centro Regional Salta y Jujuy</p>
+        </div>
+      </div>
+
+      <!-- BOTONES DEL HEADER -->
+      <div class="flex items-center gap-3">
+        <!-- BOTÓN "QUIÉNES SOMOS" -->
+        <button id="info-modal-btn" type="button" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 border border-white/20 text-xs font-semibold transition-all">
+          <i data-feather="info" class="h-4 w-4"></i>
+          <span>Acerca de la Red</span>
+        </button>
+
+        <!-- BOTÓN MODO OSCURO -->
+        <button id="theme-toggle" type="button" aria-label="Cambiar tema" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 border border-white/20 transition-all">
+          <i id="theme-toggle-dark-icon" data-feather="moon" class="hidden h-5 w-5"></i>
+          <i id="theme-toggle-light-icon" data-feather="sun" class="hidden h-5 w-5 text-amber-300"></i>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+
+    <!-- BANNER Y RESUMEN -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60">
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Estado de la Red Agrometeorológica</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Monitoreo concentrado de agrometeorología para las provincias de Salta y Jujuy</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+        <i data-feather="refresh-cw" class="h-4 w-4 animate-spin"></i>
+        Actualización automática cada hora
+      </div>
+    </div>
+
+    <!-- BARRA DE INDICADORES GLOBALES (KPIs DE LA RED) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+          <i data-feather="activity" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Estaciones Activas</p>
+          <p id="kpi-online" class="text-xl font-extrabold text-slate-900 dark:text-white">-- / --</p>
+          <p id="kpi-online-sub" class="text-[11px] text-slate-400 truncate">Verificando red...</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
+          <i data-feather="thermometer" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Temp. Máxima</p>
+          <p id="kpi-tmax" class="text-xl font-extrabold text-rose-600 dark:text-rose-400">-- °C</p>
+          <p id="kpi-tmax-est" class="text-[11px] text-slate-400 truncate">--</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 shrink-0">
+          <i data-feather="wind" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Temp. Mínima</p>
+          <p id="kpi-tmin" class="text-xl font-extrabold text-cyan-600 dark:text-cyan-400">-- °C</p>
+          <p id="kpi-tmin-est" class="text-[11px] text-slate-400 truncate">--</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex items-center gap-3.5">
+        <div class="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
+          <i data-feather="cloud-rain" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mayor Lluvia Hoy</p>
+          <p id="kpi-rain" class="text-xl font-extrabold text-blue-600 dark:text-blue-400">-- mm</p>
+          <p id="kpi-rain-est" class="text-[11px] text-slate-400 truncate">--</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN DE MAPA PANORÁMICO SUPERIOR -->
+    <div id="map-container" class="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 transition-all space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+            <i data-feather="map" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-800 dark:text-slate-100 text-base flex items-center gap-2">
+              Ubicación de Estaciones en el Mapa
+            </h3>
+            <p class="text-xs text-slate-400">Red de monitoreo agrometeorológico regional Salta - Jujuy</p>
+          </div>
+        </div>
+
+        <!-- CONTROLES DEL MAPA -->
+        <div class="flex items-center gap-2">
+          <button id="btn-recenter-map" type="button" onclick="recentrarMapa()" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+            <i data-feather="crosshair" class="h-3.5 w-3.5 text-sky-500"></i>
+            <span>Recentrar</span>
+          </button>
+          <button id="btn-fullscreen-map" type="button" onclick="toggleMapFullscreen()" class="text-xs px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+            <i id="icon-fullscreen" data-feather="maximize" class="h-3.5 w-3.5"></i>
+            <span id="text-fullscreen">Pantalla Completa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CONTENEDOR DEL MAPA LEAFLET -->
+      <div id="map"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+        <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> En tiempo real (&le; 90 min)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Dato demorado / diferido
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Sin conexión
+          </span>
+        </span>
+        <span>Haz clic en un marcador para ver el resumen o acceder al dashboard</span>
+      </div>
+    </div>
+
+    <!-- SECCIÓN PANEL DE ESTACIONES: TABLA INTERACTIVA / TARJETAS + FILTROS -->
+    <div id="estaciones-panel" class="space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <i data-feather="radio" class="h-5 w-5 text-emerald-500"></i> Estaciones Monitoreadas
+          </h3>
+          <span id="contador-estaciones" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300">
+            Cargando...
+          </span>
+        </div>
+
+        <!-- CONTROLES DE VISTA Y TARJETAS -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Botones Comprimir/Expandir (visibles en Vista Tarjetas) -->
+          <div id="card-controls" class="hidden flex items-center gap-2">
+            <button type="button" onclick="comprimirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+              <i data-feather="minimize-2" class="h-3.5 w-3.5 text-slate-400"></i> Comprimir
+            </button>
+            <button type="button" onclick="expandirTodas()" class="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+              <i data-feather="maximize-2" class="h-3.5 w-3.5 text-sky-500"></i> Expandir
+            </button>
+          </div>
+
+          <!-- Selector de Vista: Tabla vs Tarjetas -->
+          <div class="inline-flex rounded-xl bg-white dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700/60 shadow-sm">
+            <button id="btn-view-tabla" type="button" onclick="cambiarVista('tabla')" class="text-xs px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold flex items-center gap-1.5 transition-all">
+              <i data-feather="list" class="h-3.5 w-3.5"></i> Tabla
+            </button>
+            <button id="btn-view-tarjetas" type="button" onclick="cambiarVista('tarjetas')" class="text-xs px-3 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1.5 transition-all">
+              <i data-feather="grid" class="h-3.5 w-3.5"></i> Tarjetas
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRA DE BÚSQUEDA Y FILTROS -->
+      <div class="bg-white dark:bg-slate-800 p-3.5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 flex flex-col xl:flex-row gap-3 xl:items-center justify-between">
+        <!-- Buscador + Estado -->
+        <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <i data-feather="search" class="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-estaciones" type="text" placeholder="Buscar estación, localidad o tecnología..." oninput="aplicarFiltros()" class="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all">
+            <button id="btn-clear-search" type="button" onclick="limpiarBusqueda()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i data-feather="x" class="h-3.5 w-3.5"></i>
+            </button>
+          </div>
+
+          <select id="filter-estado" onchange="aplicarFiltros()" aria-label="Filtrar por estado" class="text-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+            <option value="todos">Todos los estados</option>
+            <option value="activas">Todas las activas (Tiempo real + Demorado)</option>
+            <option value="realtime">Solo En tiempo real</option>
+            <option value="delayed">Solo Dato demorado</option>
+            <option value="offline">Sin conexión</option>
+          </select>
+        </div>
+
+        <!-- Filtros por Región -->
+        <div id="region-filters" class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-region="todas" onclick="setRegionFiltro('todas')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-sky-600 text-white shadow-sm transition-all">Todas</button>
+          <button type="button" data-region="Valles y Capital" onclick="setRegionFiltro('Valles y Capital')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Valles y Capital</button>
+          <button type="button" data-region="Anta y Sur" onclick="setRegionFiltro('Anta y Sur')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Anta y Sur</button>
+          <button type="button" data-region="Norte de Salta" onclick="setRegionFiltro('Norte de Salta')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Norte de Salta</button>
+          <button type="button" data-region="Jujuy" onclick="setRegionFiltro('Jujuy')" class="region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Jujuy</button>
+        </div>
+      </div>
+
+      <!-- VISTA TABLA INTERACTIVA (POR DEFECTO) -->
+      <div id="tabla-wrapper" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 uppercase text-[11px] font-bold tracking-wider select-none">
+                <th class="py-3 px-4 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors" onclick="ordenarTabla('nombre')">
+                  <span class="inline-flex items-center gap-1">Estación / Localidad <span id="sort-nombre" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors hidden md:table-cell" onclick="ordenarTabla('region')">
+                  <span class="inline-flex items-center gap-1">Región <span id="sort-region" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors" onclick="ordenarTabla('status')">
+                  <span class="inline-flex items-center gap-1">Estado <span id="sort-status" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors text-right" onclick="ordenarTabla('tempNum')">
+                  <span class="inline-flex items-center justify-end gap-1">Temp <span id="sort-tempNum" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors text-right" onclick="ordenarTabla('humNum')">
+                  <span class="inline-flex items-center justify-end gap-1">Humedad <span id="sort-humNum" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors text-right" onclick="ordenarTabla('lluviaNum')">
+                  <span class="inline-flex items-center justify-end gap-1">Lluvia Día <span id="sort-lluviaNum" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-3 cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 transition-colors hidden sm:table-cell" onclick="ordenarTabla('timestamp')">
+                  <span class="inline-flex items-center gap-1">Actualizado <span id="sort-timestamp" class="text-[10px] opacity-60">⇅</span></span>
+                </th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-estaciones" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+              <!-- Filas generadas dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+        <div id="empty-state-tabla" class="hidden py-10 text-center text-slate-400 text-xs">
+          No se encontraron estaciones con los filtros aplicados.
+        </div>
+      </div>
+
+      <!-- VISTA TARJETAS (OPCIONAL) -->
+      <div id="grid-wrapper" class="hidden">
+        <div id="grid-estaciones" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <!-- Las tarjetas se generan dinámicamente mediante JavaScript -->
+        </div>
+        <div id="empty-state-grid" class="hidden py-10 text-center text-slate-400 text-xs bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/60">
+          No se encontraron estaciones con los filtros aplicados.
+        </div>
+      </div>
+    </div>
+
+  </main>
+  
+  <!-- MODAL ACERCA DE / QUIÉNES SOMOS -->
+  <div id="info-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-700 relative max-h-[90vh] overflow-y-auto">
+      
+      <!-- Botón para cerrar (X) -->
+      <button id="close-modal-btn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg transition-colors">
+        <i data-feather="x" class="h-6 w-6"></i>
+      </button>
+
+      <!-- Encabezado del Modal -->
+      <div class="flex items-center gap-3 mb-4">
+        <div class="p-3 bg-sky-500/10 text-sky-600 dark:text-sky-400 rounded-xl">
+          <i data-feather="help-circle" class="h-6 w-6"></i>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white">Acerca de la Red</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">INTA Centro Regional Salta-Jujuy</p>
+        </div>
+      </div>
+
+      <!-- Contenido explicativo -->
+      <div class="space-y-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div>
+          <h4 class="font-semibold text-slate-800 dark:text-slate-100 mb-1">¿Qué es esta red?</h4>
+          <p>
+            La Red de Estaciones Meteorológicas Automáticas (EMA) es una iniciativa orientada al monitoreo continuo de variables agrometeorológicas clave en las provincias de Salta y Jujuy. Su objetivo principal es brindar información actualizada para apoyar la toma de decisiones agrícolas, la gestión del agua y la prevención de riesgos climáticos.
+          </p>
+        </div>
+
+        <hr class="border-slate-100 dark:border-slate-700/60">
+
+        <div class="space-y-3">
+          <h4 class="font-semibold text-slate-800 dark:text-slate-100">Responsables, Operación y Trabajo Interinstitucional</h4>
+          <p>
+            La operación, procesamiento y difusión de los datos de la red están liderados por el equipo de <b>Agrometeorología de la EEA Salta del INTA</b>, encargado de sostener el funcionamiento técnico y tecnológico del sistema:
+          </p>
+
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
+              <p class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                Lic. Hernán Elena <span class="text-xs font-normal text-sky-600 dark:text-sky-400 font-medium">(Especialista en SIG)</span>:
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Lidera el desarrollo y diseño de las aplicaciones web y la arquitectura de conectividad de las estaciones para garantizar el acceso abierto a los datos. Asimismo, coordina la integración de la información, el procesamiento de series climáticas y su publicación en geoportales (GEOINTA e IDESA).
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
+              <p class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                Germán Guanca <span class="text-xs font-normal text-sky-600 dark:text-sky-400 font-medium">(Observador Meteorológico de Superficie desde 2004)</span>:
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Está a cargo del mantenimiento técnico en campo, diagnóstico, calibración y captura de datos de las estaciones automáticas de la zona.
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
+              <p class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                Ing. Gustavo Ramírez:
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Gestión y articulación institucional para la expansión de la red mediante la incorporación de nuevas estaciones meteorológicas.
+              </p>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500 dark:text-slate-400 pt-1">
+            Este trabajo se desarrolla en estrecha colaboración con las Estaciones Experimentales de Yuto, escuelas técnicas agronómicas, organismos provinciales y entidades del sector privado.
+          </p>
+        </div>
+
+        <div class="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
+          <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Contacto Institucional:</p>
+          <p class="text-xs">Estación Experimental Agropecuaria Salta - INTA</p>
+          <p class="text-xs text-sky-600 dark:text-sky-400">Ruta Nacional 68 Km 172, Cerrillos, Salta</p>
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end">
+        <button id="confirm-modal-btn" class="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-xl transition-all">
+          Entendido
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700/60 py-8 mt-12 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col items-center gap-4 text-center">
+      <img src="./MECON-Agricultura-BLANCO.png" onerror="this.onerror=null; this.src='../MECON-Agricultura-BLANCO.png';" alt="Secretaría de Agricultura, Ganadería y Pesca" class="h-16 md:h-20 w-auto opacity-90 invert dark:invert-0 transition-all">
+    </div>
+  </footer>
+
+  <!-- LÓGICA DE EXTRACCIÓN DE DATOS Y RENDERIZADO -->
+  <script>
+    // Umbral por defecto (en minutos) para considerar un dato como "En tiempo real"
+    const UMBRAL_TIEMPO_REAL_MIN = 90;
+
+    // 1. CONFIGURACIÓN DE LAS ESTACIONES
+    const estaciones = [
+      {
+        id: 'cerrillos',
+        nombre: 'EEA Cerrillos',
+        localidad: 'Cerrillos - Salta',
+        region: 'Valles y Capital',
+        lat: -24.894167,
+        lng: -65.470833,
+        url: 'https://intasalta.github.io/ema_cerrillos/',
+        tipo: 'davis'
+      },
+      {
+        id: 'yuto',
+        nombre: 'EECT Yuto',
+        localidad: 'Yuto - Jujuy',
+        region: 'Jujuy',
+        lat: -23.5834012113927, 
+        lng: -64.50683982631895,
+        url: 'https://intasalta.github.io/ema_yuto/',
+        tipo: 'davis'
+      },
+      {
+        id: 'eet3119',
+        nombre: 'EET 3119',
+        localidad: 'El Galpón - Salta',
+        region: 'Anta y Sur',
+        lat: -25.37, 
+        lng: -64.63,
+        url: 'https://intasalta.github.io/ema_elgalpon/',
+        tipo: 'davis'
+      },
+      {
+        id: 'abrapampa',
+        nombre: 'EEA Abra Pampa',
+        localidad: 'Abra Pampa - Jujuy',
+        region: 'Jujuy',
+        lat: -22.722,
+        lng: -65.696,
+        url: 'https://intasalta.github.io/ema_abrapampa/',
+        tipo: 'weatherlink_json',
+        badge: 'SIGA INTA',
+        jsonUrl: 'https://intasalta.github.io/ema_abrapampa/current.json'
+      },
+      {
+        id: 'chaguaral',
+        nombre: 'Chaguaral',
+        localidad: 'Chaguaral - Orán, Salta',
+        region: 'Norte de Salta',
+        lat: -24.166458585731,
+        lng: -63.985500050144,
+        url: 'https://intasalta.github.io/ema_chaguaral/',
+        tipo: 'imetos',
+        csvUrl: 'https://raw.githubusercontent.com/intasalta/imetos/main/00002646_station_data.csv',
+        localCsv: './00002646_station_data.csv'
+      },
+      {
+        id: 'mollinedo',
+        nombre: 'Mollinedo',
+        localidad: 'Cnel. Mollinedo - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -24.53321,
+        lng: -64.09959,
+        url: 'https://intasalta.github.io/ema_mollinedo/',
+        tipo: 'imetos',
+        csvUrl: 'https://raw.githubusercontent.com/intasalta/imetos/main/00002586_station_data.csv',
+        localCsv: './00002586_station_data.csv'
+      },
+      {
+        id: 'eet3167',
+        nombre: 'Escuela de Ed. Técnica 3167',
+        localidad: 'Las Lajitas - Salta',
+        region: 'Anta y Sur',
+        lat: -24.743391958553925, 
+        lng: -64.2493717369287,
+        url: 'https://intasalta.github.io/ema_lajitas/',
+        tipo: 'davis'
+      },
+      {
+        id: 'abradelsol',
+        nombre: 'Abra del Sol',
+        localidad: 'Pichanal - Salta',
+        region: 'Norte de Salta',
+        lat: -23.30403, 
+        lng: -64.20282,
+        url: 'https://intasalta.github.io/ema_abradelsol/',
+        tipo: 'davis'
+      },
+      {
+        id: 'elbrete',
+        nombre: 'El Brete - SPMF',
+        localidad: 'El Brete - Jujuy',
+        region: 'Jujuy',
+        lat: -24.235585281334902, 
+        lng: -65.18225916823062,
+        url: 'https://intasalta.github.io/ema_elbrete/',
+        tipo: 'davis'
+      },
+      {
+        id: 'lavina',
+        nombre: 'Finca San Antonio',
+        localidad: 'La Viña - Salta',
+        region: 'Valles y Capital',
+        lat: -25.4725,
+        lng: -65.567778,
+        url: 'https://intasalta.github.io/ema_lavina/',
+        tipo: 'davis'
+      },
+      {
+        id: 'sec5085',
+        nombre: 'Colegio Sec. N° 5085',
+        localidad: 'Gral. Güemes - Salta',
+        region: 'Valles y Capital',
+        lat: -24.6708,
+        lng: -65.0498,
+        url: 'https://intasalta.github.io/ema_5085mm/',
+        tipo: 'ecowitt',
+        csvUrl: 'https://raw.githubusercontent.com/intasalta/daza/main/364053_daily_station_data.csv',
+        fallbackCsv: 'https://intasalta.github.io/ema_5085mm/364053_daily_station_data.csv'
+      },
+      {
+        id: 'lacharqueada',
+        nombre: 'La Charqueada',
+        localidad: 'Anta - Salta',
+        region: 'Anta y Sur',
+        lat: -24.5066,
+        lng: -63.6908,
+        url: 'https://intasalta.github.io/lacharqueada/',
+        tipo: 'ecowitt',
+        csvUrl: 'https://raw.githubusercontent.com/intasalta/daza/main/370040_daily_station_data.csv',
+        fallbackCsv: 'https://intasalta.github.io/lacharqueada/370040_daily_station_data.csv'
+      },
+      {
+        id: 'infomet',
+        nombre: 'Infomet Bicentenario',
+        localidad: 'Parque Bicentenario - Salta',
+        region: 'Valles y Capital',
+        lat: -24.730,
+        lng: -65.417,
+        url: 'https://intasalta.github.io/ema_infomet/index.html',
+        tipo: 'json',
+        badge: 'Infomet',
+        jsonUrl: 'https://intasalta.github.io/ema_infomet/datos_actuales.json'
+      },
+      {
+        id: 'esc4752',
+        nombre: 'Escuela N° 4752 Aráoz Costas',
+        localidad: 'Campo Quijano - Salta',
+        region: 'Valles y Capital',
+        lat: -24.91155,
+        lng: -65.63219,
+        url: 'https://intasalta.github.io/ema_esc4752/index.html',
+        tipo: 'json',
+        badge: 'Daza',
+        jsonUrl: 'https://intasalta.github.io/ema_esc4752/datos_actuales.json'
+      },
+      {
+        id: 'osl',
+        nombre: 'Obs. San Lorenzo',
+        localidad: 'Villa San Lorenzo - Salta',
+        region: 'Valles y Capital',
+        lat: -24.74359,
+        lng: -65.48530,
+        url: 'https://intasalta.github.io/ema_osl/index.html',
+        tipo: 'json',
+        badge: 'Estación Salta',
+        jsonUrl: 'https://intasalta.github.io/ema_osl/datos_actuales.json'
+      },
+      {
+        id: 'bbvv',
+        nombre: 'Bomberos Voluntarios La Silleta',
+        localidad: 'La Silleta - Salta',
+        region: 'Valles y Capital',
+        lat: -24.88107,
+        lng: -65.590025,
+        url: 'https://intasalta.github.io/ema_bbvv/',
+        tipo: 'json',
+        badge: 'BBVV',
+        jsonUrl: 'https://intasalta.github.io/ema_bbvv/datos_actuales.json'
+      },
+      {
+        id: 'cienleguas',
+        nombre: 'EMA Cien Leguas',
+        localidad: 'Cien Leguas - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -25.02847,
+        lng: -63.10746,
+        url: 'https://intasalta.github.io/ema_cienleguas/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_cienleguas/current.json'
+      },
+      {
+        id: 'buenaventura',
+        nombre: 'EMA Buenaventura',
+        localidad: 'El Yeso - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -24.97721,
+        lng: -64.37366,
+        url: 'https://intasalta.github.io/ema_buenaventura/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_buenaventura/current.json'
+      },
+      {
+        id: 'campoazul',
+        nombre: 'EMA Campo Azul',
+        localidad: 'Esteco - Metán, Salta',
+        region: 'Anta y Sur',
+        lat: -25.43958,
+        lng: -64.85428,
+        url: 'https://intasalta.github.io/ema_campoazul/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_campoazul/current.json'
+      },
+      {
+        id: 'hornillos',
+        nombre: 'Hornillos - IPAF NOA',
+        localidad: 'Hornillos - Jujuy',
+        region: 'Jujuy',
+        lat: -23.66,
+        lng: -65.43,
+        url: 'https://intasalta.github.io/ema_hornillos/',
+        tipo: 'weatherlink_json',
+        badge: 'SIGA INTA',
+        jsonUrl: 'https://intasalta.github.io/ema_hornillos/current.json'
+      },
+      {
+        id: 'svo',
+        nombre: 'Sta. Victoria Oeste',
+        localidad: 'Santa Victoria Oeste - Salta',
+        region: 'Norte de Salta',
+        lat: -22.25,
+        lng: -64.96,
+        url: 'https://intasalta.github.io/ema_svo/',
+        tipo: 'weatherlink_json',
+        badge: 'SIGA INTA',
+        jsonUrl: 'https://intasalta.github.io/ema_svo/current.json'
+      },
+      {
+        id: 'donbruno',
+        nombre: 'EMA Don Bruno',
+        localidad: 'Weisburg - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -25.23216,
+        lng: -63.32219,
+        url: 'https://intasalta.github.io/ema_donbruno/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_donbruno/current.json'
+      },
+      {
+        id: 'eltrebol',
+        nombre: 'EMA El Trébol',
+        localidad: 'El Yeso - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -24.97723,
+        lng: -64.37375,
+        url: 'https://intasalta.github.io/ema_eltrebol/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_eltrebol/current.json'
+      },
+      {
+        id: 'pozo',
+        nombre: 'EMA Pozo de la Espuela',
+        localidad: 'Pozo de la Espuela - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -24.65607,
+        lng: -63.92168,
+        url: 'https://intasalta.github.io/ema_pozo/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_pozo/current.json'
+      },
+      {
+        id: 'sara',
+        nombre: 'EMA Sara',
+        localidad: 'Colonia Santa Rosa - Orán, Salta',
+        region: 'Norte de Salta',
+        lat: -23.45417,
+        lng: -64.40972,
+        url: 'https://intasalta.github.io/ema_sara/',
+        tipo: 'weatherlink_json',
+        badge: 'Grupo Lucci',
+        jsonUrl: 'https://intasalta.github.io/ema_sara/current.json'
+      }
+    ];
+
+    // 2. DEFINIR ICONOS PERSONALIZADOS DE LEAFLET (VERDE, ÁMBAR/NARANJA Y ROJO)
+    const greenIcon = new L.Icon({
+      iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+      shadowSize: [41, 41]
+    });
+
+    const amberIcon = new L.Icon({
+      iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-orange.png',
+      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+      shadowSize: [41, 41]
+    });
+
+    const redIcon = new L.Icon({
+      iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+      shadowSize: [41, 41]
+    });
+
+    // 3. CAPAS DEL MAPA (GOOGLE HÍBRIDO, GOOGLE SATÉLITE, IGN ARGENMAP)
+    const capaGoogleHibrido = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google'
+    });
+
+    const capaGoogleSat = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google'
+    });
+
+    const capaArgenmap = L.tileLayer('https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/{z}/{x}/{-y}.png', {
+      maxZoom: 18,
+      minZoom: 3,
+      attribution: '&copy; <a href="https://www.ign.gob.ar/AreaServicios/Argenmap/Introduccion" target="_blank">IGN Argentina - Argenmap</a>'
+    });
+
+    const map = L.map('map', {
+      layers: [capaGoogleHibrido]
+    });
+
+    const baseMaps = {
+      "Google Híbrido": capaGoogleHibrido,
+      "Google Satélite": capaGoogleSat,
+      "IGN Argenmap (Oficial)": capaArgenmap
+    };
+
+    L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
+
+    const markersGroup = L.featureGroup().addTo(map);
+
+    // =========================================================================
+    // PARSER CSV, PARSER DE FECHAS Y EVALUACIÓN DE FRESCURA
+    // =========================================================================
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === ',' && !inQuotes) {
+          result.push(current);
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current);
+      return result;
+    }
+
+    function parseCSV(text) {
+      const clean = text.replace(/^\uFEFF/, '').trim();
+      const lines = clean.split(/\r?\n/);
+      if (lines.length < 2) return [];
+      const headers = parseCSVLine(lines[0]);
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        const vals = parseCSVLine(lines[i]);
+        const row = {};
+        headers.forEach((h, idx) => {
+          row[h.trim()] = vals[idx] !== undefined ? vals[idx].trim() : '';
+        });
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function getVal(row, term) {
+      const lower = term.toLowerCase();
+      for (const k in row) {
+        if (k.toLowerCase().includes(lower)) {
+          const num = parseFloat(row[k]);
+          return isNaN(num) ? null : num;
+        }
+      }
+      return null;
+    }
+
+    // Interpreta múltiples formatos de fecha/hora en hora local de Argentina (-03:00)
+    function parseFechaEstacion(rawStr) {
+      if (!rawStr) return null;
+      const str = String(rawStr).trim();
+
+      // Si es ISO con zona horaria explícita (ej. 2026-12-15T14:30:00-03:00 o Z)
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str) && (str.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(str))) {
+        const dIso = new Date(str);
+        return isNaN(dIso.getTime()) ? null : dIso;
+      }
+
+      // Extraer componentes de fecha (YYYY-MM-DD o DD/MM/YYYY o DD-MM-YY) y hora (HH:MM)
+      let year, month, day, hour = 0, minute = 0;
+
+      const mYMD = str.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      const mDMY = str.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+      const mTime = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/i);
+
+      if (mYMD) {
+        year = parseInt(mYMD[1], 10);
+        month = parseInt(mYMD[2], 10) - 1;
+        day = parseInt(mYMD[3], 10);
+      } else if (mDMY) {
+        day = parseInt(mDMY[1], 10);
+        month = parseInt(mDMY[2], 10) - 1;
+        year = parseInt(mDMY[3], 10);
+        if (year < 100) year += 2000;
+      } else {
+        return null;
+      }
+
+      if (mTime) {
+        hour = parseInt(mTime[1], 10);
+        minute = parseInt(mTime[2], 10);
+        const ampm = (mTime[4] || '').toLowerCase();
+        if (ampm.startsWith('p') && hour < 12) hour += 12;
+        if (ampm.startsWith('a') && hour === 12) hour = 0;
+      }
+
+      // Construir fecha usando offset fijo de Argentina (-03:00) para evitar desfases según navegador
+      const pad = (n) => String(n).padStart(2, '0');
+      const isoArg = `${year}-${pad(month + 1)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00-03:00`;
+      const d = new Date(isoArg);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function evaluarFrescura(fechaDate, estacion) {
+      const umbralMin = estacion.umbralMinutos || UMBRAL_TIEMPO_REAL_MIN;
+
+      if (!(fechaDate instanceof Date) || isNaN(fechaDate.getTime())) {
+        return {
+          status: 'delayed',
+          etiqueta: 'Dato diferido',
+          antiguedadTexto: 'Hora sin verificar',
+          diffMin: null
+        };
+      }
+
+      const diffMs = Date.now() - fechaDate.getTime();
+      // Tolerancia de hasta 10 min hacia adelante por ligeros desfasajes de reloj
+      const diffMin = diffMs < 0 ? 0 : Math.floor(diffMs / 60000);
+
+      let antiguedadTexto = `hace ${diffMin} min`;
+      if (diffMin < 1) {
+        antiguedadTexto = 'recién';
+      } else if (diffMin >= 60 && diffMin < 1440) {
+        const h = Math.floor(diffMin / 60);
+        const m = diffMin % 60;
+        antiguedadTexto = m > 0 ? `hace ${h} h ${m} m` : `hace ${h} h`;
+      } else if (diffMin >= 1440) {
+        const d = Math.floor(diffMin / 1440);
+        antiguedadTexto = `hace ${d} ${d === 1 ? 'día' : 'días'}`;
+      }
+
+      if (estacion.modoReporte === 'diferido') {
+        return {
+          status: 'delayed',
+          etiqueta: 'Reporte diferido',
+          antiguedadTexto,
+          diffMin
+        };
+      }
+
+      if (diffMin <= umbralMin) {
+        return {
+          status: 'realtime',
+          etiqueta: 'En tiempo real',
+          antiguedadTexto,
+          diffMin
+        };
+      }
+
+      return {
+        status: 'delayed',
+        etiqueta: 'Dato demorado',
+        antiguedadTexto,
+        diffMin
+      };
+    }
+
+    // 4. HELPER DE POPUP ACTIVO (TIEMPO REAL O DEMORADO) Y CARGA DE DATOS
+    function bindPopupActivo(estacion, fuenteTag, etiquetaLluvia, temp, hum, lluvia, ultimaAct, frescuraInfo) {
+      const esTiempoReal = frescuraInfo.status === 'realtime';
+      estacion.marker.setIcon(esTiempoReal ? greenIcon : amberIcon);
+
+      const dotColor = esTiempoReal ? '#16a34a' : '#d97706';
+      const estadoTitulo = esTiempoReal
+        ? `En tiempo real${fuenteTag ? ` (${fuenteTag})` : ''}`
+        : `${frescuraInfo.etiqueta}${fuenteTag ? ` (${fuenteTag})` : ''}`;
+
+      const avisoDemora = !esTiempoReal
+        ? `<div style="margin-top: 4px; padding: 3px 6px; background: #fef3c7; color: #92400e; border-radius: 4px; font-size: 10px;">
+             ⚠️ Lectura no actual (${frescuraInfo.antiguedadTexto})
+           </div>`
+        : '';
+
+      estacion.marker.bindPopup(`
+        <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4; min-width: 195px;">
+          <b style="font-size: 14px; color: #1e293b;">${estacion.nombre}</b><br>
+          <span style="color: ${dotColor}; font-weight: bold; font-size: 11px;">● ${estadoTitulo}</span><br>
+          <hr style="margin: 4px 0; border: 0; border-top: 1px solid #e2e8f0;">
+          <div>Temp: <b>${temp}</b> | Hum: <b>${hum}</b></div>
+          <div>${etiquetaLluvia}: <b style="color: #0284c7;">${lluvia}</b></div>
+          <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
+            <b>Actualizado:</b> ${ultimaAct} <span style="color: ${dotColor}; font-weight: 600;">(${frescuraInfo.antiguedadTexto})</span>
+          </div>
+          ${avisoDemora}
+          <div style="margin-top: 6px;">
+            <a href="${estacion.url}" target="_blank" style="color: #0284c7; font-weight: 600; text-decoration: underline;">Ver Dashboard</a>
+          </div>
+        </div>
+      `);
+    }
+
+    async function cargarDatosEstacion(estacion) {
+      if (estacion.tipo === 'imetos') {
+        await cargarDatosImetos(estacion);
+      } else if (estacion.tipo === 'ecowitt') {
+        await cargarDatosEcowitt(estacion);
+      } else if (estacion.tipo === 'json') {
+        await cargarDatosJson(estacion);
+      } else if (estacion.tipo === 'weatherlink_json') {
+        await cargarDatosWeatherLinkJson(estacion);
+      } else {
+        await cargarDatosDavis(estacion);
+      }
+    }
+
+    // CARGA PARA ESTACIONES IMETOS (Chaguaral y Mollinedo) DESDE CSV
+    async function cargarDatosImetos(estacion) {
+      try {
+        let response = null;
+        const urls = [
+          estacion.csvUrl + '?t=' + Date.now(),
+          estacion.localCsv + '?t=' + Date.now(),
+          '../' + estacion.localCsv + '?t=' + Date.now()
+        ];
+
+        for (const u of urls) {
+          try {
+            const r = await fetch(u);
+            if (r.ok) { response = r; break; }
+          } catch(e) {}
+        }
+
+        if (!response || !response.ok) throw new Error("No disponible");
+
+        const text = await response.text();
+        const rows = parseCSV(text);
+        if (!rows || rows.length === 0) throw new Error("Sin datos");
+
+        const latest = rows[0];
+
+        const tempVal = getVal(latest, 'Temperatura del aire HC') ?? getVal(latest, 'Temperatura');
+        const humVal = getVal(latest, 'Humedad relativa HC') ?? getVal(latest, 'Humedad');
+
+        const ultimas24 = rows.slice(0, Math.min(24, rows.length));
+        const rain24 = ultimas24.reduce((acc, r) => acc + (getVal(r, 'Precipitaci') || 0), 0);
+
+        const temp = tempVal !== null ? `${tempVal.toFixed(1)} °C` : '-- °C';
+        const hum = humVal !== null ? `${humVal.toFixed(0)} %` : '-- %';
+        const lluvia = `${rain24.toFixed(1)} mm`;
+
+        let ultimaAct = 'Sin registro';
+        let horaCorta = '--:--';
+        let fechaDate = null;
+
+        if (latest['Fecha / Hora']) {
+          fechaDate = parseFechaEstacion(latest['Fecha / Hora']);
+          const parts = latest['Fecha / Hora'].split(' ');
+          const d = (parts[0] || '').split('-');
+          const time = (parts[1] || '').substring(0, 5);
+          const fechaFormateada = d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : parts[0];
+          ultimaAct = `${fechaFormateada} - ${time} hs`;
+          horaCorta = `${time} hs`;
+        }
+
+        const frescuraInfo = evaluarFrescura(fechaDate, estacion);
+        actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta, fechaDate, frescuraInfo);
+        bindPopupActivo(estacion, 'iMetos', 'Lluvia 24h', temp, hum, lluvia, ultimaAct, frescuraInfo);
+
+      } catch (err) {
+        console.error(`Error cargando iMetos ${estacion.id}:`, err);
+        marcarEstacionOffline(estacion);
+      }
+    }
+
+    // CARGA PARA ESTACIONES TRADICIONALES DAVIS DESDE SU INDEX.HTML
+    async function cargarDatosDavis(estacion) {
+      try {
+        const res = await fetch(estacion.url + 'index.html?t=' + Date.now());
+        if (!res.ok) throw new Error('No disponible');
+        const html = await res.text();
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+
+        const valoresGrandes = doc.querySelectorAll('.text-3xl');
+        const temp = valoresGrandes[0] ? valoresGrandes[0].innerText.replace(/\n/g, '').trim() : '-- °C';
+        const hum = valoresGrandes[1] ? valoresGrandes[1].innerText.replace(/\n/g, '').trim() : '-- %';
+
+        const h2Hora = doc.querySelector('h2');
+        const ultimaAct = h2Hora ? h2Hora.innerText.trim() : 'Sin registro';
+        const fechaDate = parseFechaEstacion(ultimaAct);
+
+        let horaCorta = '--:--';
+        if (ultimaAct !== 'Sin registro') {
+          const matchHora = ultimaAct.match(/\b\d{1,2}:\d{2}\b/);
+          horaCorta = matchHora ? `${matchHora[0]} hs` : ultimaAct;
+        }
+
+        let lluvia = '0.0 mm';
+        const parrafos = doc.querySelectorAll('p');
+        parrafos.forEach(p => {
+          if (p.textContent.includes('Lluvia del Día')) {
+            lluvia = p.nextElementSibling ? p.nextElementSibling.innerText.trim() : '0.0 mm';
+          }
+        });
+
+        const frescuraInfo = evaluarFrescura(fechaDate, estacion);
+        actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta, fechaDate, frescuraInfo);
+        bindPopupActivo(estacion, '', 'Lluvia día', temp, hum, lluvia, ultimaAct, frescuraInfo);
+
+      } catch (err) {
+        console.error(`Error cargando ${estacion.id}:`, err);
+        marcarEstacionOffline(estacion);
+      }
+    }
+
+    // CARGA PARA ESTACIONES ECOWITT DESDE CSV
+    async function cargarDatosEcowitt(estacion) {
+      try {
+        let response = null;
+        const urls = [
+          estacion.csvUrl + '?t=' + Date.now(),
+          (estacion.fallbackCsv || '') + '?t=' + Date.now()
+        ].filter(u => u && !u.startsWith('?'));
+
+        for (const u of urls) {
+          try {
+            const r = await fetch(u);
+            if (r.ok) { response = r; break; }
+          } catch(e) {}
+        }
+
+        if (!response || !response.ok) throw new Error("No disponible");
+
+        const text = await response.text();
+        const rawLines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+        if (rawLines.length < 3) throw new Error("Sin datos suficientes");
+
+        const h0 = rawLines[0].split(',').map(s => s.trim().toLowerCase());
+        const h1 = rawLines[1].split(',').map(s => s.trim().toLowerCase());
+
+        function findCol(terms, groupTerms) {
+          if (groupTerms && groupTerms.length > 0) {
+            for (let i = 0; i < h1.length; i++) {
+              const gMatch = groupTerms.some(g => (h0[i] || '').includes(g));
+              const cMatch = terms.some(t => (h1[i] || '').includes(t));
+              if (gMatch && cMatch) return i;
+            }
+          }
+          for (let i = 0; i < h1.length; i++) {
+            if (terms.some(t => (h1[i] || '').includes(t))) return i;
+          }
+          for (let i = 0; i < h0.length; i++) {
+            if (terms.some(t => (h0[i] || '').includes(t))) return i;
+          }
+          return -1;
+        }
+
+        const colTemp = findCol(['temperature'], ['outdoor']);
+        const colHum = findCol(['humidity'], ['outdoor']);
+        const colDailyRain = findCol(['daily']);
+
+        let latestRow = null;
+        for (let i = rawLines.length - 1; i >= 2; i--) {
+          const parts = rawLines[i].split(',');
+          if (parts.length < 5) continue;
+          const tVal = colTemp >= 0 ? parts[colTemp].trim() : '';
+          if (tVal && tVal !== '-' && tVal !== '--' && !isNaN(parseFloat(tVal))) {
+            latestRow = parts;
+            break;
+          }
+        }
+
+        if (!latestRow) throw new Error("Sin filas válidas");
+
+        const timeFull = latestRow[0] ? latestRow[0].trim() : '';
+        const tempNum = colTemp >= 0 ? parseFloat(latestRow[colTemp]) : null;
+        const humNum = colHum >= 0 ? parseFloat(latestRow[colHum]) : null;
+        const rainNum = colDailyRain >= 0 ? parseFloat(latestRow[colDailyRain]) : 0;
+
+        const temp = tempNum !== null && !isNaN(tempNum) ? `${tempNum.toFixed(1)} °C` : '-- °C';
+        const hum = humNum !== null && !isNaN(humNum) ? `${Math.round(humNum)} %` : '-- %';
+        const lluvia = rainNum !== null && !isNaN(rainNum) ? `${rainNum.toFixed(1)} mm` : '0.0 mm';
+
+        let ultimaAct = 'Sin registro';
+        let horaCorta = '--:--';
+        let fechaDate = null;
+
+        if (timeFull) {
+          fechaDate = parseFechaEstacion(timeFull);
+          const timeParts = timeFull.split(' ');
+          const d = (timeParts[0] || '').split('-');
+          const time = (timeParts[1] || '').substring(0, 5);
+          const fechaFormateada = d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : timeParts[0];
+          ultimaAct = `${fechaFormateada} - ${time} hs`;
+          horaCorta = `${time} hs`;
+        }
+
+        const frescuraInfo = evaluarFrescura(fechaDate, estacion);
+        actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta, fechaDate, frescuraInfo);
+        bindPopupActivo(estacion, 'Ecowitt', 'Lluvia día', temp, hum, lluvia, ultimaAct, frescuraInfo);
+      } catch (err) {
+        console.error(`Error cargando Ecowitt ${estacion.id}:`, err);
+        marcarEstacionOffline(estacion);
+      }
+    }
+
+    // CARGA PARA ESTACIONES CON API JSON (Infomet, Esc. 4752, Obs. San Lorenzo, BBVV)
+    async function cargarDatosJson(estacion) {
+      try {
+        const jsonUrl = estacion.jsonUrl || (estacion.url.replace(/\/[^\/]*$/, '/') + 'datos_actuales.json');
+        const res = await fetch(jsonUrl + '?t=' + Date.now());
+        if (!res.ok) throw new Error("No disponible");
+        const data = await res.json();
+
+        const act = data.clima_actual || {};
+        const est = data.estacion || {};
+
+        const tempVal = act.temperatura !== null && act.temperatura !== undefined ? act.temperatura : null;
+        const humVal = act.humedad !== null && act.humedad !== undefined ? act.humedad : null;
+        const lluviaVal = act.lluvia_hoy !== null && act.lluvia_hoy !== undefined ? act.lluvia_hoy : 0;
+
+        const temp = tempVal !== null ? `${tempVal.toFixed(1)} °C` : '-- °C';
+        const hum = humVal !== null ? `${Math.round(humVal)} %` : '-- %';
+        const lluvia = `${lluviaVal.toFixed(1)} mm`;
+
+        let ultimaAct = 'Sin registro';
+        let horaCorta = '--:--';
+        let fechaDate = null;
+
+        if (est.actualizado_local) {
+          fechaDate = parseFechaEstacion(est.actualizado_local);
+          const parts = est.actualizado_local.replace('T', ' ').trim().split(' ');
+          const d = (parts[0] || '').split('-');
+          const time = (parts[1] || '').substring(0, 5);
+          const fechaFormateada = d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : parts[0];
+          ultimaAct = `${fechaFormateada} - ${time} hs`;
+          horaCorta = `${time} hs`;
+        }
+
+        const frescuraInfo = evaluarFrescura(fechaDate, estacion);
+        actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta, fechaDate, frescuraInfo);
+        const badgeText = estacion.badge || '';
+        bindPopupActivo(estacion, badgeText, 'Lluvia día', temp, hum, lluvia, ultimaAct, frescuraInfo);
+      } catch (err) {
+        console.error(`Error cargando JSON ${estacion.id}:`, err);
+        marcarEstacionOffline(estacion);
+      }
+    }
+
+    // CARGA PARA ESTACIONES WEATHERLINK / GRUPO LUCCI DESDE current.json
+    async function cargarDatosWeatherLinkJson(estacion) {
+      try {
+        const jsonUrl = estacion.jsonUrl || (estacion.url.replace(/\/[^\/]*$/, '/') + 'current.json');
+        const res = await fetch(jsonUrl + '?t=' + Date.now());
+        if (!res.ok) throw new Error("No disponible");
+        const c = await res.json();
+
+        const tempVal = c.temp_out !== null && c.temp_out !== undefined ? Number(c.temp_out) : null;
+        const humVal = c.hum_out !== null && c.hum_out !== undefined ? Number(c.hum_out) : null;
+        const lluviaVal = c.rain_day !== null && c.rain_day !== undefined ? Number(c.rain_day) : 0;
+
+        const temp = tempVal !== null && !isNaN(tempVal) ? `${tempVal.toFixed(1)} °C` : '-- °C';
+        const hum = humVal !== null && !isNaN(humVal) ? `${Math.round(humVal)} %` : '-- %';
+        const lluvia = `${(!isNaN(lluviaVal) ? lluviaVal : 0).toFixed(1)} mm`;
+
+        let ultimaAct = 'Sin registro';
+        let horaCorta = '--:--';
+        let fechaDate = null;
+
+        if (c.station_date || c.station_time) {
+          const dStr = c.station_date || '';
+          const tStr = c.station_time || '';
+          fechaDate = parseFechaEstacion(`${dStr} ${tStr}`.trim());
+          ultimaAct = dStr && tStr ? `${dStr} - ${tStr} hs` : (dStr || `${tStr} hs`);
+          horaCorta = tStr ? `${tStr} hs` : '--:--';
+        }
+
+        const frescuraInfo = evaluarFrescura(fechaDate, estacion);
+        actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta, fechaDate, frescuraInfo);
+        const badgeText = estacion.badge || '';
+        bindPopupActivo(estacion, badgeText, 'Lluvia día', temp, hum, lluvia, ultimaAct, frescuraInfo);
+      } catch (err) {
+        console.error(`Error cargando WeatherLink JSON ${estacion.id}:`, err);
+        marcarEstacionOffline(estacion);
+      }
+    }
+
+    function parseNum(str) {
+      if (str === null || str === undefined) return null;
+      const m = String(str).replace(',', '.').match(/-?\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : null;
+    }
+
+    function actualizarInfoTarjeta(estacion, temp, hum, lluvia, ultimaAct, horaCorta, fechaDate, frescuraInfo) {
+      if (!horaCorta && ultimaAct) {
+        const matchHora = ultimaAct.match(/\b\d{1,2}:\d{2}\b/);
+        horaCorta = matchHora ? `${matchHora[0]} hs` : ultimaAct;
+      }
+
+      const esTiempoReal = frescuraInfo.status === 'realtime';
+
+      estacion.state = {
+        status: frescuraInfo.status,
+        etiquetaEstado: frescuraInfo.etiqueta,
+        antiguedadTexto: frescuraInfo.antiguedadTexto,
+        timestamp: fechaDate ? fechaDate.getTime() : null,
+        tempNum: parseNum(temp),
+        humNum: parseNum(hum),
+        lluviaNum: parseNum(lluvia),
+        tempStr: temp,
+        humStr: hum,
+        lluviaStr: lluvia,
+        ultimaAct: ultimaAct,
+        horaCorta: horaCorta || '--:--'
+      };
+
+      const elTemp = document.getElementById(`temp-${estacion.id}`);
+      const elHum = document.getElementById(`hum-${estacion.id}`);
+      const elLluvia = document.getElementById(`lluvia-${estacion.id}`);
+      const elTime = document.getElementById(`time-${estacion.id}`);
+      const elMini = document.getElementById(`mini-data-${estacion.id}`);
+      const statusElem = document.getElementById(`status-${estacion.id}`);
+
+      if (elTemp) elTemp.innerText = temp;
+      if (elHum) elHum.innerText = hum;
+      if (elLluvia) elLluvia.innerText = lluvia;
+      if (elTime) {
+        elTime.innerHTML = `${ultimaAct} <span class="${esTiempoReal ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">(${frescuraInfo.antiguedadTexto})</span>`;
+      }
+
+      if (elMini) {
+        const timeColor = esTiempoReal ? 'text-slate-500 dark:text-slate-400' : 'text-amber-600 dark:text-amber-400 font-medium';
+        elMini.innerHTML = `
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs w-full">
+            <span class="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-200">
+              <span class="text-red-500">🌡️</span> ${temp}
+            </span>
+            <span class="text-slate-300 dark:text-slate-600">•</span>
+            <span class="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+              <span class="text-blue-500">💧</span> ${hum}
+            </span>
+            <span class="text-slate-300 dark:text-slate-600">•</span>
+            <span class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold">
+              <span class="text-sky-500">🌧️</span> ${lluvia}
+            </span>
+            <span class="text-slate-300 dark:text-slate-600">•</span>
+            <span class="inline-flex items-center gap-1 ${timeColor} font-sans text-[11px]" title="Última actualización: ${ultimaAct} (${frescuraInfo.antiguedadTexto})">
+              <span>🕒</span> ${horaCorta} (${frescuraInfo.antiguedadTexto})
+            </span>
+          </div>
+        `;
+      }
+
+      if (statusElem) {
+        if (esTiempoReal) {
+          statusElem.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20";
+          statusElem.innerText = "En tiempo real";
+        } else {
+          statusElem.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20";
+          statusElem.innerText = frescuraInfo.etiqueta;
+        }
+      }
+
+      actualizarKPIs();
+      renderVistaEstaciones();
+    }
+
+    function marcarEstacionOffline(estacion) {
+      estacion.state = {
+        status: 'offline',
+        etiquetaEstado: 'Sin conexión',
+        antiguedadTexto: '',
+        timestamp: null,
+        tempNum: null,
+        humNum: null,
+        lluviaNum: null,
+        tempStr: '-- °C',
+        humStr: '-- %',
+        lluviaStr: '-- mm',
+        ultimaAct: 'Sin conexión',
+        horaCorta: '--:--'
+      };
+
+      estacion.marker.setIcon(redIcon);
+      const statusElem = document.getElementById(`status-${estacion.id}`);
+      if (statusElem) {
+        statusElem.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/20";
+        statusElem.innerText = "Sin conexión";
+      }
+      const elMini = document.getElementById(`mini-data-${estacion.id}`);
+      if (elMini) {
+        elMini.innerHTML = `<span class="text-rose-500 font-medium text-[11px]">● Sin datos recientes</span>`;
+      }
+      estacion.marker.bindPopup(`
+        <div style="font-family: sans-serif;">
+          <b style="font-size:14px">${estacion.nombre}</b><br>
+          <span style="color: #dc2626; font-weight: bold; font-size: 11px;">● Sin conexión</span><br>
+          <a href="${estacion.url}" target="_blank" style="color: #0284c7; text-decoration: underline; font-size:12px;">Intentar abrir Dashboard</a>
+        </div>
+      `);
+
+      actualizarKPIs();
+      renderVistaEstaciones();
+    }
+
+    // =========================================================================
+    // 5. GENERAR TARJETAS, TABLA INTERACTIVA, KPIs Y FILTROS
+    // =========================================================================
+    const grid = document.getElementById('grid-estaciones');
+    let vistaActual = 'tabla';
+    let regionFiltro = 'todas';
+    let sortCol = null;
+    let sortDir = 'asc';
+
+    estaciones.forEach(est => {
+      est.state = {
+        status: 'loading',
+        etiquetaEstado: 'Verificando',
+        antiguedadTexto: '',
+        timestamp: null,
+        tempNum: null,
+        humNum: null,
+        lluviaNum: null,
+        tempStr: '-- °C',
+        humStr: '-- %',
+        lluviaStr: '-- mm',
+        ultimaAct: 'Cargando...',
+        horaCorta: '--:--'
+      };
+
+      est.marker = L.marker([est.lat, est.lng]).addTo(markersGroup)
+        .bindPopup(`<b>${est.nombre}</b><br>Verificando estado...`);
+
+      const cardHTML = `
+        <div id="card-${est.id}" class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700/60 flex flex-col justify-between hover:border-sky-500/50 transition-all">
+          
+          <!-- CABECERA DE LA CAJITA (Click para colapsar/expandir) -->
+          <div class="cursor-pointer select-none" onclick="toggleTarjeta('${est.id}')">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h4 class="font-bold text-slate-800 dark:text-white text-base leading-tight">${est.nombre}</h4>
+                  ${est.tipo === 'imetos' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">iMetos</span>' : ''}
+                  ${est.tipo === 'ecowitt' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-mono font-semibold border border-emerald-500/20">Ecowitt</span>' : ''}
+                  ${est.badge ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">${est.badge}</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">${est.localidad}</p>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span id="status-${est.id}" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-500 border border-slate-500/20">
+                  Verificando...
+                </span>
+
+                <!-- Botón de expandir / comprimir -->
+                <button id="btn-toggle-${est.id}" type="button" aria-label="Expandir o comprimir" class="p-1 rounded-lg bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 transition-all" onclick="event.stopPropagation(); toggleTarjeta('${est.id}')">
+                  <i id="icon-toggle-${est.id}" data-feather="chevron-down" class="h-4 w-4 transition-transform duration-200"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Mini resumen visible en estado comprimido -->
+            <div id="mini-data-${est.id}" class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-700/50 text-xs text-slate-400 flex items-center">
+              Cargando valores...
+            </div>
+          </div>
+
+          <!-- CUERPO DETALLADO (Expandible) -->
+          <div id="body-${est.id}" class="hidden mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60 space-y-3 transition-all">
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 text-center">
+              <div>
+                <p class="text-[10px] text-slate-400 font-medium uppercase">Temp</p>
+                <p id="temp-${est.id}" class="text-base sm:text-lg font-extrabold text-slate-800 dark:text-white">-- °C</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400 font-medium uppercase">Humedad</p>
+                <p id="hum-${est.id}" class="text-base sm:text-lg font-extrabold text-slate-800 dark:text-white">-- %</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400 font-medium uppercase">Lluvia Día</p>
+                <p id="lluvia-${est.id}" class="text-base sm:text-lg font-extrabold text-blue-600 dark:text-blue-400">-- mm</p>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center text-[11px] text-slate-400 gap-2">
+              <span>Actualizado:</span>
+              <span id="time-${est.id}" class="font-medium text-slate-600 dark:text-slate-300 text-right">Cargando...</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="ubicarEnMapa('${est.id}')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center gap-1 transition-all" title="Ubicar en el mapa">
+                📍 Mapa
+              </button>
+              <a href="${est.url}" target="_blank" class="flex-1 flex items-center justify-center gap-2 py-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs rounded-xl transition-all shadow-sm">
+                Ver Dashboard <i data-feather="external-link" class="h-3.5 w-3.5"></i>
+              </a>
+            </div>
+          </div>
+
+        </div>
+      `;
+      grid.insertAdjacentHTML('beforeend', cardHTML);
+
+      cargarDatosEstacion(est);
+    });
+
+    function actualizarKPIs() {
+      const total = estaciones.length;
+      const realtimeList = estaciones.filter(e => e.state.status === 'realtime');
+      const delayedList = estaciones.filter(e => e.state.status === 'delayed');
+      const activasList = [...realtimeList, ...delayedList];
+      const offlineCount = estaciones.filter(e => e.state.status === 'offline').length;
+      const loadingCount = total - activasList.length - offlineCount;
+
+      const elOnline = document.getElementById('kpi-online');
+      const elOnlineSub = document.getElementById('kpi-online-sub');
+      if (elOnline) elOnline.innerText = `${activasList.length} / ${total}`;
+      if (elOnlineSub) {
+        if (loadingCount > 0) {
+          elOnlineSub.innerText = `${realtimeList.length} en tiempo real · ${loadingCount} verificando...`;
+        } else {
+          const partes = [`${realtimeList.length} tiempo real`];
+          if (delayedList.length > 0) partes.push(`${delayedList.length} demoradas`);
+          if (offlineCount > 0) partes.push(`${offlineCount} offline`);
+          elOnlineSub.innerText = partes.join(' · ');
+        }
+      }
+
+      const baseExtremos = realtimeList.length > 0 ? realtimeList : activasList;
+
+      const conTemp = baseExtremos.filter(e => e.state.tempNum !== null);
+      if (conTemp.length > 0) {
+        const maxEst = conTemp.reduce((a, b) => (b.state.tempNum > a.state.tempNum ? b : a));
+        const minEst = conTemp.reduce((a, b) => (b.state.tempNum < a.state.tempNum ? b : a));
+        document.getElementById('kpi-tmax').innerText = `${maxEst.state.tempNum.toFixed(1)} °C`;
+        document.getElementById('kpi-tmax-est').innerText = maxEst.nombre;
+        document.getElementById('kpi-tmin').innerText = `${minEst.state.tempNum.toFixed(1)} °C`;
+        document.getElementById('kpi-tmin-est').innerText = minEst.nombre;
+      }
+
+      const conLluvia = activasList.filter(e => e.state.lluviaNum !== null);
+      if (conLluvia.length > 0) {
+        const maxRain = conLluvia.reduce((a, b) => (b.state.lluviaNum > a.state.lluviaNum ? b : a));
+        document.getElementById('kpi-rain').innerText = `${maxRain.state.lluviaNum.toFixed(1)} mm`;
+        document.getElementById('kpi-rain-est').innerText = maxRain.state.lluviaNum > 0 ? maxRain.nombre : 'Sin registros de lluvia';
+      }
+    }
+
+    function getEstacionesFiltradas() {
+      const q = (document.getElementById('search-estaciones')?.value || '').trim().toLowerCase();
+      const estadoFiltro = document.getElementById('filter-estado')?.value || 'todos';
+
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+      return estaciones.filter(est => {
+        if (regionFiltro !== 'todas' && est.region !== regionFiltro) return false;
+        if (estadoFiltro === 'activas' && !['realtime', 'delayed'].includes(est.state.status)) return false;
+        if (estadoFiltro === 'realtime' && est.state.status !== 'realtime') return false;
+        if (estadoFiltro === 'delayed' && est.state.status !== 'delayed') return false;
+        if (estadoFiltro === 'offline' && est.state.status !== 'offline') return false;
+        if (q) {
+          const texto = `${est.nombre} ${est.localidad} ${est.region || ''} ${est.badge || ''} ${est.tipo} ${est.state.etiquetaEstado || ''}`.toLowerCase();
+          if (!texto.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderVistaEstaciones() {
+      const filtradas = getEstacionesFiltradas();
+      const filtradasIds = new Set(filtradas.map(e => e.id));
+
+      const elCont = document.getElementById('contador-estaciones');
+      if (elCont) {
+        elCont.innerText = filtradas.length === estaciones.length
+          ? `${estaciones.length} estaciones`
+          : `Mostrando ${filtradas.length} de ${estaciones.length}`;
+      }
+
+      estaciones.forEach(est => {
+        if (!est.marker) return;
+        const visible = filtradasIds.has(est.id);
+        const onMap = markersGroup.hasLayer(est.marker);
+        if (visible && !onMap) markersGroup.addLayer(est.marker);
+        if (!visible && onMap) markersGroup.removeLayer(est.marker);
+
+        const cardEl = document.getElementById(`card-${est.id}`);
+        if (cardEl) cardEl.classList.toggle('hidden', !visible);
+      });
+
+      const emptyGrid = document.getElementById('empty-state-grid');
+      if (emptyGrid) emptyGrid.classList.toggle('hidden', filtradas.length > 0);
+
+      const ordenadas = [...filtradas];
+      if (sortCol) {
+        ordenadas.sort((a, b) => {
+          let va, vb;
+          if (sortCol === 'nombre' || sortCol === 'region') {
+            va = (a[sortCol] || '').toLowerCase();
+            vb = (b[sortCol] || '').toLowerCase();
+            return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+          }
+          if (sortCol === 'status') {
+            const rank = { realtime: 0, delayed: 1, loading: 2, offline: 3 };
+            va = rank[a.state.status] ?? 4;
+            vb = rank[b.state.status] ?? 4;
+            return sortDir === 'asc' ? va - vb : vb - va;
+          }
+          va = a.state[sortCol];
+          vb = b.state[sortCol];
+          if (va === null && vb === null) return 0;
+          if (va === null) return 1;
+          if (vb === null) return -1;
+          return sortDir === 'asc' ? va - vb : vb - va;
+        });
+      }
+
+      const tbody = document.getElementById('tbody-estaciones');
+      const emptyTabla = document.getElementById('empty-state-tabla');
+      if (emptyTabla) emptyTabla.classList.toggle('hidden', ordenadas.length > 0);
+
+      if (tbody) {
+        tbody.innerHTML = ordenadas.map(est => {
+          const s = est.state;
+          const badgeTec = est.tipo === 'imetos'
+            ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">iMetos</span>'
+            : est.tipo === 'ecowitt'
+              ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-mono font-semibold border border-emerald-500/20">Ecowitt</span>'
+              : est.badge
+                ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">${est.badge}</span>`
+                : '';
+
+          let statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/10 text-slate-500 border border-slate-500/20">Verificando</span>';
+          if (s.status === 'realtime') {
+            statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>En tiempo real</span>';
+          } else if (s.status === 'delayed') {
+            statusPill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20" title="Última lectura: ${s.ultimaAct}"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${s.etiquetaEstado}</span>`;
+          } else if (s.status === 'offline') {
+            statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/20"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Sin conexión</span>';
+          }
+
+          let actHtml = `<span class="text-slate-400">${s.ultimaAct}</span>`;
+          if (s.ultimaAct && s.ultimaAct.includes(' - ')) {
+            const partes = s.ultimaAct.split(' - ');
+            let fechaTxt = (partes[0] || '').trim();
+            let horaTxt = (partes[1] || '').trim();
+            if (/^\d{2}\/\d{2}\/\d{2}$/.test(fechaTxt)) {
+              fechaTxt = fechaTxt.replace(/^(\d{2}\/\d{2}\/)(\d{2})$/, '$120$2');
+            }
+            if (horaTxt && !horaTxt.toLowerCase().includes('hs')) {
+              horaTxt = `${horaTxt} hs`;
+            }
+            const ageBadge = s.antiguedadTexto
+              ? `<span class="ml-1 ${s.status === 'delayed' ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400'}">(${s.antiguedadTexto})</span>`
+              : '';
+            actHtml = `
+              <div class="font-medium text-slate-600 dark:text-slate-300 leading-tight">${fechaTxt}</div>
+              <div class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5">${horaTxt}${ageBadge}</div>
+            `;
+          }
+
+          return `
+            <tr onclick="ubicarEnMapa('${est.id}')" class="hover:bg-sky-50/60 dark:hover:bg-slate-700/30 transition-colors cursor-pointer">
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">${est.nombre}</span>
+                  ${badgeTec}
+                </div>
+                <div class="text-[11px] text-slate-400">${est.localidad}</div>
+              </td>
+              <td class="py-3 px-3 text-slate-500 dark:text-slate-400 hidden md:table-cell">${est.region || '-'}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${statusPill}</td>
+              <td class="py-3 px-3 text-right font-mono font-bold text-slate-800 dark:text-white whitespace-nowrap">${s.tempStr}</td>
+              <td class="py-3 px-3 text-right font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">${s.humStr}</td>
+              <td class="py-3 px-3 text-right font-mono font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap">${s.lluviaStr}</td>
+              <td class="py-3 px-3 text-[11px] hidden sm:table-cell whitespace-nowrap" title="${s.ultimaAct}">${actHtml}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5" onclick="event.stopPropagation()">
+                  <button type="button" onclick="ubicarEnMapa('${est.id}')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 text-[11px] font-semibold transition-all" title="Ubicar en el mapa">
+                    📍
+                  </button>
+                  <a href="${est.url}" target="_blank" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition-all shadow-sm">
+                    Ver ↗
+                  </a>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function aplicarFiltros() {
+      renderVistaEstaciones();
+    }
+
+    function limpiarBusqueda() {
+      const input = document.getElementById('search-estaciones');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      aplicarFiltros();
+    }
+
+    function setRegionFiltro(region) {
+      regionFiltro = region;
+      document.querySelectorAll('.region-btn').forEach(btn => {
+        const activo = btn.getAttribute('data-region') === region;
+        btn.className = activo
+          ? 'region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-sky-600 text-white shadow-sm transition-all'
+          : 'region-btn text-xs px-3 py-1.5 rounded-xl font-semibold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all';
+      });
+      aplicarFiltros();
+      recentrarMapa();
+    }
+
+    function ordenarTabla(col) {
+      const numericCols = ['tempNum', 'humNum', 'lluviaNum', 'timestamp'];
+      if (sortCol === col) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortCol = col;
+        sortDir = numericCols.includes(col) ? 'desc' : 'asc';
+      }
+
+      document.querySelectorAll('[id^="sort-"]').forEach(el => {
+        el.innerText = '⇅';
+        el.className = 'text-[10px] opacity-60';
+      });
+      const activeIndicator = document.getElementById(`sort-${col}`);
+      if (activeIndicator) {
+        activeIndicator.innerText = sortDir === 'asc' ? '▲' : '▼';
+        activeIndicator.className = 'text-[10px] text-sky-500 opacity-100';
+      }
+
+      renderVistaEstaciones();
+    }
+
+    function cambiarVista(vista) {
+      vistaActual = vista;
+      const tablaWrap = document.getElementById('tabla-wrapper');
+      const gridWrap = document.getElementById('grid-wrapper');
+      const btnTabla = document.getElementById('btn-view-tabla');
+      const btnTarjetas = document.getElementById('btn-view-tarjetas');
+      const cardControls = document.getElementById('card-controls');
+
+      if (vista === 'tabla') {
+        tablaWrap.classList.remove('hidden');
+        gridWrap.classList.add('hidden');
+        if (cardControls) cardControls.classList.add('hidden');
+        btnTabla.className = 'text-xs px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold flex items-center gap-1.5 transition-all';
+        btnTarjetas.className = 'text-xs px-3 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1.5 transition-all';
+      } else {
+        tablaWrap.classList.add('hidden');
+        gridWrap.classList.remove('hidden');
+        if (cardControls) cardControls.classList.remove('hidden');
+        btnTarjetas.className = 'text-xs px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold flex items-center gap-1.5 transition-all';
+        btnTabla.className = 'text-xs px-3 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1.5 transition-all';
+      }
+    }
+
+    function ubicarEnMapa(id) {
+      const est = estaciones.find(e => e.id === id);
+      if (!est || !est.marker) return;
+      if (!markersGroup.hasLayer(est.marker)) {
+        markersGroup.addLayer(est.marker);
+      }
+      const mapContainer = document.getElementById('map-container');
+      if (mapContainer && !mapContainer.classList.contains('map-fullscreen')) {
+        mapContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      map.flyTo([est.lat, est.lng], 12, { duration: 0.7 });
+      setTimeout(() => {
+        est.marker.openPopup();
+      }, 350);
+    }
+
+    actualizarKPIs();
+    renderVistaEstaciones();
+
+    if (estaciones.length > 0) {
+      recentrarMapa();
+    }
+
+    function recentrarMapa() {
+      if (markersGroup && markersGroup.getLayers().length > 0) {
+        map.fitBounds(markersGroup.getBounds(), { padding: [40, 40] });
+      }
+    }
+
+    function toggleMapFullscreen() {
+      const container = document.getElementById('map-container');
+      const textBtn = document.getElementById('text-fullscreen');
+      const iconBtn = document.getElementById('icon-fullscreen');
+
+      const prevCenter = map.getCenter();
+      const prevZoom = map.getZoom();
+
+      const isFull = container.classList.toggle('map-fullscreen');
+
+      if (isFull) {
+        if (textBtn) textBtn.innerText = 'Salir Pantalla Completa';
+        if (iconBtn) iconBtn.setAttribute('data-feather', 'minimize');
+        document.body.style.overflow = 'hidden';
+      } else {
+        if (textBtn) textBtn.innerText = 'Pantalla Completa';
+        if (iconBtn) iconBtn.setAttribute('data-feather', 'maximize');
+        document.body.style.overflow = '';
+      }
+      feather.replace();
+
+      map.invalidateSize({ animate: false });
+      map.setView(prevCenter, prevZoom, { animate: false });
+
+      setTimeout(() => {
+        map.invalidateSize({ animate: false });
+        map.setView(prevCenter, prevZoom, { animate: false });
+      }, 80);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const container = document.getElementById('map-container');
+        if (container && container.classList.contains('map-fullscreen')) {
+          toggleMapFullscreen();
+        }
+      }
+    });
+
+    // =========================================================================
+    // CONTROL DE TARJETAS EXPANDIBLES / COMPRIMIBLES
+    // =========================================================================
+    function toggleTarjeta(id) {
+      const body = document.getElementById(`body-${id}`);
+      const icon = document.getElementById(`icon-toggle-${id}`);
+      if (!body) return;
+      const isHidden = body.classList.contains('hidden');
+      if (isHidden) {
+        body.classList.remove('hidden');
+        if (icon) icon.classList.add('rotate-180');
+      } else {
+        body.classList.add('hidden');
+        if (icon) icon.classList.remove('rotate-180');
+      }
+    }
+
+    function expandirTodas() {
+      estaciones.forEach(est => {
+        const body = document.getElementById(`body-${est.id}`);
+        const icon = document.getElementById(`icon-toggle-${est.id}`);
+        if (body) body.classList.remove('hidden');
+        if (icon) icon.classList.add('rotate-180');
+      });
+    }
+
+    function comprimirTodas() {
+      estaciones.forEach(est => {
+        const body = document.getElementById(`body-${est.id}`);
+        const icon = document.getElementById(`icon-toggle-${est.id}`);
+        if (body) body.classList.add('hidden');
+        if (icon) icon.classList.remove('rotate-180');
+      });
+    }
+
+    // 6. INICIALIZAR ICONOS Y MODO OSCURO
+    feather.replace();
+
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const darkIcon = document.getElementById('theme-toggle-dark-icon');
+    const lightIcon = document.getElementById('theme-toggle-light-icon');
+
+    if (document.documentElement.classList.contains('dark')) {
+      lightIcon.classList.remove('hidden');
+    } else {
+      darkIcon.classList.remove('hidden');
+    }
+
+    themeToggleBtn.addEventListener('click', function() {
+      darkIcon.classList.toggle('hidden');
+      lightIcon.classList.toggle('hidden');
+
+      if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      }
+    });
+
+    // Manejo del Modal Informativo
+    const infoModalBtn = document.getElementById('info-modal-btn');
+    const infoModal = document.getElementById('info-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const confirmModalBtn = document.getElementById('confirm-modal-btn');
+
+    function openModal() { infoModal.classList.remove('hidden'); }
+    function closeModal() { infoModal.classList.add('hidden'); }
+
+    infoModalBtn.addEventListener('click', openModal);
+    closeModalBtn.addEventListener('click', closeModal);
+    confirmModalBtn.addEventListener('click', closeModal);
+
+    infoModal.addEventListener('click', function(e) {
+      if (e.target === infoModal) closeModal();
+    });
+
+    // Cerrar el modal con la tecla Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && !infoModal.classList.contains('hidden')) closeModal();
+    });
+
+    // Actualización automática de todas las estaciones cada 15 minutos
+    const REFRESH_MS = 15 * 60 * 1000;
+    let refrescando = false;
+    setInterval(async function() {
+      if (refrescando || document.hidden) return;
+      refrescando = true;
+      try {
+        await Promise.allSettled(estaciones.map(e => cargarDatosEstacion(e)));
+      } finally {
+        refrescando = false;
+      }
+    }, REFRESH_MS);
+  </script>
+</body>
+</html>
