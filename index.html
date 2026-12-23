@@ -539,18 +539,6 @@
         fallbackCsv: 'https://intasalta.github.io/ema_5085mm/364053_daily_station_data.csv'
       },
       {
-        id: 'lacharqueada',
-        nombre: 'La Charqueada',
-        localidad: 'Anta - Salta',
-        region: 'Anta y Sur',
-        lat: -24.5066,
-        lng: -63.6908,
-        url: 'https://intasalta.github.io/lacharqueada/',
-        tipo: 'ecowitt',
-        csvUrl: 'https://raw.githubusercontent.com/intasalta/daza/main/370040_daily_station_data.csv',
-        fallbackCsv: 'https://intasalta.github.io/lacharqueada/370040_daily_station_data.csv'
-      },
-      {
         id: 'infomet',
         nombre: 'Infomet Bicentenario',
         localidad: 'Parque Bicentenario - Salta',
@@ -600,7 +588,7 @@
       },
       {
         id: 'cienleguas',
-        nombre: 'EMA Cien Leguas',
+        nombre: 'Cien Leguas',
         localidad: 'Cien Leguas - Anta, Salta',
         region: 'Anta y Sur',
         lat: -25.02847,
@@ -612,7 +600,7 @@
       },
       {
         id: 'buenaventura',
-        nombre: 'EMA Buenaventura',
+        nombre: 'Buenaventura',
         localidad: 'El Yeso - Anta, Salta',
         region: 'Anta y Sur',
         lat: -24.97721,
@@ -624,7 +612,7 @@
       },
       {
         id: 'campoazul',
-        nombre: 'EMA Campo Azul',
+        nombre: 'Campo Azul',
         localidad: 'Esteco - Metán, Salta',
         region: 'Anta y Sur',
         lat: -25.43958,
@@ -660,7 +648,7 @@
       },
       {
         id: 'donbruno',
-        nombre: 'EMA Don Bruno',
+        nombre: 'Don Bruno',
         localidad: 'Weisburg - Anta, Salta',
         region: 'Anta y Sur',
         lat: -25.23216,
@@ -672,7 +660,7 @@
       },
       {
         id: 'eltrebol',
-        nombre: 'EMA El Trébol',
+        nombre: 'El Trébol',
         localidad: 'El Yeso - Anta, Salta',
         region: 'Anta y Sur',
         lat: -24.650325,
@@ -684,7 +672,7 @@
       },
       {
         id: 'pozo',
-        nombre: 'EMA Pozo de la Espuela',
+        nombre: 'Pozo de la Espuela',
         localidad: 'Pozo de la Espuela - Anta, Salta',
         region: 'Anta y Sur',
         lat: -24.65607,
@@ -696,7 +684,7 @@
       },
       {
         id: 'quirquincho',
-        nombre: 'EMA Quirquincho',
+        nombre: 'Quirquincho',
         localidad: 'J. V. González - Anta, Salta',
         region: 'Anta y Sur',
         lat: -25.280025,
@@ -708,7 +696,7 @@
       },
       {
         id: 'picaflor',
-        nombre: 'EMA Finca Picaflor',
+        nombre: 'Finca Picaflor',
         localidad: 'J. V. González - Anta, Salta',
         region: 'Anta y Sur',
         lat: -25.102435,
@@ -753,6 +741,54 @@
         tipo: 'weatherlink_json',
         badge: 'COREBE',
         jsonUrl: 'https://intasalta.github.io/ema_humahuaca/current.json'
+      },
+      {
+        id: 'suripozo',
+        nombre: 'Suri Pozo Olleros',
+        localidad: 'Olleros - Anta, Salta',
+        region: 'Anta y Sur',
+        lat: -25.100656,
+        lng: -64.225711,
+        url: 'https://intasalta.github.io/ema_suripozo/',
+        tipo: 'weatherlink_json',
+        badge: 'Olmedo',
+        jsonUrl: 'https://intasalta.github.io/ema_suripozo/current.json'
+      },
+      {
+        id: 'yatasto',
+        nombre: 'Yatasto',
+        localidad: 'Yatasto - Salta',
+        region: 'Anta y Sur',
+        lat: -25.604258,
+        lng: -64.970725,
+        url: 'https://intasalta.github.io/ema_yatasto/',
+        tipo: 'weatherlink_json',
+        badge: 'Olmedo',
+        jsonUrl: 'https://intasalta.github.io/ema_yatasto/current.json'
+      },
+      {
+        id: 'porvenir2',
+        nombre: 'Porvenir 2',
+        localidad: 'Anta - Salta',
+        region: 'Anta y Sur',
+        lat: -24.854131,
+        lng: -64.180667,
+        url: 'https://intasalta.github.io/ema_porvenir2/',
+        tipo: 'weatherlink_json',
+        badge: 'Olmedo',
+        jsonUrl: 'https://intasalta.github.io/ema_porvenir2/current.json'
+      },
+      {
+        id: 'porvenir8',
+        nombre: 'Porvenir 8',
+        localidad: 'Anta - Salta',
+        region: 'Anta y Sur',
+        lat: -24.969489,
+        lng: -64.345236,
+        url: 'https://intasalta.github.io/ema_porvenir8/',
+        tipo: 'weatherlink_json',
+        badge: 'Olmedo',
+        jsonUrl: 'https://intasalta.github.io/ema_porvenir8/current.json'
       }
     ];
 
@@ -1449,9 +1485,6 @@
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <h4 class="font-bold text-slate-800 dark:text-white text-base leading-tight">${est.nombre}</h4>
-                  ${est.tipo === 'imetos' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">iMetos</span>' : ''}
-                  ${est.tipo === 'ecowitt' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-mono font-semibold border border-emerald-500/20">Ecowitt</span>' : ''}
-                  ${est.badge ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">${est.badge}</span>` : ''}
                 </div>
                 <p class="text-xs text-slate-400 mt-0.5">${est.localidad}</p>
               </div>
@@ -1630,13 +1663,6 @@
       if (tbody) {
         tbody.innerHTML = ordenadas.map(est => {
           const s = est.state;
-          const badgeTec = est.tipo === 'imetos'
-            ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">iMetos</span>'
-            : est.tipo === 'ecowitt'
-              ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-mono font-semibold border border-emerald-500/20">Ecowitt</span>'
-              : est.badge
-                ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 font-mono font-semibold border border-sky-500/20">${est.badge}</span>`
-                : '';
 
           let statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/10 text-slate-500 border border-slate-500/20">Verificando</span>';
           if (s.status === 'realtime') {
@@ -1672,7 +1698,6 @@
               <td class="py-3 px-4">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">${est.nombre}</span>
-                  ${badgeTec}
                 </div>
                 <div class="text-[11px] text-slate-400">${est.localidad}</div>
               </td>
